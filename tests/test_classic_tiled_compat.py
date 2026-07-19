@@ -79,6 +79,34 @@ class ClassicTiledCompatibilityTests(unittest.TestCase):
         self.assertEqual(result.shape, canvas.shape)
         self.assertLess(float(np.max(np.abs(result - canvas))), 1e-5)
 
+    def test_tile_positions_are_evenly_distributed_without_changing_tile_size(self):
+        self.assertEqual(tiling.compute_positions(1536, 768, 128), [0, 384, 768])
+        self.assertEqual(tiling.compute_positions(2688, 1344, 128), [0, 672, 1344])
+
+        source = gradient(1344, 768)
+        canvas = gradient(2688, 1536)
+        plan = tiling.create_tile_plan(source, canvas, 768, 1344, 128, 128, 64)
+        self.assertEqual(plan.x_positions, [0, 384, 768])
+        self.assertEqual(plan.y_positions, [0, 672, 1344])
+        self.assertEqual(len(plan.specs), 9)
+        self.assertTrue(all(tile.shape == (1344, 768, 3) for tile in plan.tiles))
+
+    def test_even_positions_preserve_coverage_and_minimum_overlap(self):
+        cases = (
+            (1536, 768, 128), (2688, 1344, 128), (2048, 832, 64),
+            (1001, 512, 127), (1024, 1024, 128), (200, 64, 63),
+        )
+        for length, tile_size, overlap in cases:
+            with self.subTest(length=length, tile=tile_size, overlap=overlap):
+                positions = tiling.compute_positions(length, tile_size, overlap)
+                self.assertEqual(positions[0], 0)
+                if length > tile_size:
+                    self.assertEqual(positions[-1], length - tile_size)
+                    gaps = [right - left for left, right in zip(positions, positions[1:])]
+                    self.assertTrue(all(gap > 0 for gap in gaps))
+                    self.assertTrue(all(gap <= tile_size - overlap for gap in gaps))
+                    self.assertLessEqual(max(gaps) - min(gaps), 1)
+
     def test_classic_refine_emits_the_current_tile_preview(self):
         source = gradient(64, 64)
         plan = tiling.create_tile_plan(source, gradient(128, 128), 64, 64, 16, 16, 8)
