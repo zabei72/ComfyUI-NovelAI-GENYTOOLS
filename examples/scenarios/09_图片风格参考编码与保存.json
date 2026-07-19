@@ -1,0 +1,405 @@
+{
+  "id": "novelai-scenario-09-vibe-encode-save",
+  "revision": 0,
+  "last_node_id": 5,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "MarkdownNote",
+      "pos": [
+        30,
+        20
+      ],
+      "size": [
+        760,
+        160
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "使用说明",
+      "properties": {
+        "text": "1. 连接模型与图片后，点击编码器的“编码并加载 Vibe”。\n2. 编码成功后可点击节点下方的“下载本次 Vibe 文件”。\n3. 多个 Vibe 串联后，将最后的 NAI_PIPE 连接到文件保存器，可导出 Bundle；保存器不会再次调用 API。",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "1. 连接模型与图片后，点击编码器的“编码并加载 Vibe”。\n2. 编码成功后可点击节点下方的“下载本次 Vibe 文件”。\n3. 多个 Vibe 串联后，将最后的 NAI_PIPE 连接到文件保存器，可导出 Bundle；保存器不会再次调用 API。"
+      ],
+      "color": "#49371f",
+      "bgcolor": "#21190f"
+    },
+    {
+      "id": 2,
+      "type": "NAIModelLoaderV2",
+      "pos": [
+        40,
+        240
+      ],
+      "size": [
+        350,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "localized_name": "模型",
+          "type": "COMBO",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "NAI 管线",
+          "type": "NAI_PIPE",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "积分与订阅",
+          "localized_name": "积分与订阅",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "① 选择 V4/V4.5 模型",
+      "properties": {
+        "Node name for S&R": "NAIModelLoaderV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "V4.5 完整版"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "LoadImage",
+      "pos": [
+        430,
+        230
+      ],
+      "size": [
+        330,
+        330
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        },
+        {
+          "name": "upload",
+          "type": "IMAGEUPLOAD",
+          "widget": {
+            "name": "upload"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "② 选择要编码的图片",
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "input.png",
+        "image"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "NAIImageVibeEncoderV2",
+      "pos": [
+        820,
+        190
+      ],
+      "size": [
+        430,
+        430
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "NAI 管线",
+          "type": "NAI_PIPE",
+          "link": 1
+        },
+        {
+          "name": "image",
+          "localized_name": "图片",
+          "type": "IMAGE",
+          "link": 2
+        },
+        {
+          "name": "information_extracted",
+          "localized_name": "提取信息",
+          "type": "FLOAT",
+          "widget": {
+            "name": "information_extracted"
+          },
+          "link": null
+        },
+        {
+          "name": "strength",
+          "localized_name": "强度",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength"
+          },
+          "link": null
+        },
+        {
+          "name": "use_cache",
+          "localized_name": "使用缓存",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "use_cache"
+          },
+          "link": null
+        },
+        {
+          "name": "vibe_name",
+          "localized_name": "Vibe 名称",
+          "type": "STRING",
+          "widget": {
+            "name": "vibe_name"
+          },
+          "link": null
+        },
+        {
+          "name": "save_vibe_file",
+          "localized_name": "保存 Vibe 文件",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "save_vibe_file"
+          },
+          "link": null
+        },
+        {
+          "name": "paid_encode",
+          "localized_name": "付费编码授权",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "paid_encode"
+          },
+          "link": null
+        },
+        {
+          "name": "force_reencode",
+          "localized_name": "强制重新编码",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "force_reencode"
+          },
+          "link": null
+        },
+        {
+          "name": "mask",
+          "localized_name": "遮罩",
+          "type": "MASK",
+          "link": null,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "NAI 管线",
+          "type": "NAI_PIPE",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "编码摘要",
+          "localized_name": "编码摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "③ 付费编码并加入风格参考",
+      "properties": {
+        "Node name for S&R": "NAIImageVibeEncoderV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0.7,
+        0.6,
+        true,
+        "自动（图片哈希）",
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "id": 5,
+      "type": "NAIVibeFileSaverV2",
+      "pos": [
+        1320,
+        270
+      ],
+      "size": [
+        390,
+        220
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "NAI 管线",
+          "type": "NAI_PIPE",
+          "link": 3
+        },
+        {
+          "name": "vibe_name",
+          "localized_name": "Vibe 文件名",
+          "type": "STRING",
+          "widget": {
+            "name": "vibe_name"
+          },
+          "link": null
+        },
+        {
+          "name": "include_disabled",
+          "localized_name": "包含已禁用 Vibe",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "include_disabled"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "NAI 管线",
+          "type": "NAI_PIPE",
+          "links": null,
+          "slot_index": 0
+        },
+        {
+          "name": "Vibe文件名",
+          "localized_name": "Vibe 文件名",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "保存摘要",
+          "localized_name": "保存摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "title": "④ 保存当前风格参考管线",
+      "properties": {
+        "Node name for S&R": "NAIVibeFileSaverV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "NovelAI-Vibes",
+        false
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      4,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      2,
+      3,
+      0,
+      4,
+      1,
+      "IMAGE"
+    ],
+    [
+      3,
+      4,
+      0,
+      5,
+      0,
+      "NAI_PIPE"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "图片风格参考编码、串联与保存",
+      "bounding": [
+        0,
+        0,
+        1900,
+        850
+      ],
+      "color": "#4f6f8f",
+      "font_size": 24,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.55,
+      "offset": [
+        70,
+        70
+      ]
+    },
+    "workflowInfo": {
+      "name": "09_图片编码并保存风格参考",
+      "description": "图片编码器负责付费编码并加入管线；文件保存器可导出单 Vibe 或多 Vibe Bundle，不会再次调用 API。"
+    },
+    "frontendVersion": "1.45.20"
+  },
+  "version": 0.4
+}

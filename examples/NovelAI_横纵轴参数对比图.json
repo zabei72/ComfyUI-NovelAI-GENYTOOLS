@@ -1,0 +1,581 @@
+{
+  "id": "novelai-genytools-2.7-xy参数对比图",
+  "revision": 0,
+  "last_node_id": 10,
+  "last_link_id": 8,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "NAIModelLoaderV2",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        310,
+        150
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "积分与订阅",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIModelLoaderV2"
+      },
+      "widgets_values": [
+        "V4.5 完整版"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "NAIPositivePromptV2",
+      "pos": [
+        40,
+        280
+      ],
+      "size": [
+        340,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "正面提示词",
+          "type": "NAI_POSITIVE_PROMPT",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIPositivePromptV2"
+      },
+      "widgets_values": [
+        "consistent anime style, cinematic lighting, detailed background"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "NAINegativePromptV2",
+      "pos": [
+        40,
+        520
+      ],
+      "size": [
+        340,
+        150
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "负面提示词",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAINegativePromptV2"
+      },
+      "widgets_values": [
+        "bad anatomy, bad hands, text, watermark"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "NAICoreSettingsV2",
+      "pos": [
+        430,
+        40
+      ],
+      "size": [
+        330,
+        300
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "核心参数",
+          "type": "NAI_CORE_SETTINGS",
+          "links": [
+            4
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "尺寸摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAICoreSettingsV2"
+      },
+      "widgets_values": [
+        "普通竖图 832×1216",
+        832,
+        1216,
+        23,
+        5.0,
+        "欧拉祖先采样",
+        "卡拉斯"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "NAIAdvancedSettingsV2",
+      "pos": [
+        430,
+        390
+      ],
+      "size": [
+        330,
+        350
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "高级参数",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "links": [
+            5
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIAdvancedSettingsV2"
+      },
+      "widgets_values": [
+        0.0,
+        0.0,
+        false,
+        "关闭",
+        false,
+        true,
+        "自定义",
+        "普通",
+        true,
+        "png"
+      ]
+    },
+    {
+      "id": 6,
+      "type": "NAIXYAxisV2",
+      "pos": [
+        820,
+        40
+      ],
+      "size": [
+        390,
+        260
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "XY轴",
+          "type": "NAI_XY_AXIS",
+          "links": [
+            6
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "值数量",
+          "type": "INT",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "轴摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIXYAxisV2"
+      },
+      "widgets_values": [
+        "Guidance",
+        "4.0\n5.0\n6.0",
+        "Guidance"
+      ],
+      "title": "X轴（横向）"
+    },
+    {
+      "id": 7,
+      "type": "NAIXYAxisV2",
+      "pos": [
+        820,
+        350
+      ],
+      "size": [
+        390,
+        260
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "XY轴",
+          "type": "NAI_XY_AXIS",
+          "links": [
+            7
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "值数量",
+          "type": "INT",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "轴摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIXYAxisV2"
+      },
+      "widgets_values": [
+        "采样步数",
+        "20\n23\n28",
+        "Steps"
+      ],
+      "title": "Y轴（纵向）"
+    },
+    {
+      "id": 8,
+      "type": "NAIXYPlotV2",
+      "pos": [
+        1280,
+        40
+      ],
+      "size": [
+        470,
+        620
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 1
+        },
+        {
+          "name": "positive",
+          "type": "NAI_POSITIVE_PROMPT",
+          "link": 2
+        },
+        {
+          "name": "negative",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "link": 3
+        },
+        {
+          "name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 4
+        },
+        {
+          "name": "advanced_settings",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "link": 5
+        },
+        {
+          "name": "x_axis",
+          "type": "NAI_XY_AXIS",
+          "link": 6
+        },
+        {
+          "name": "y_axis",
+          "type": "NAI_XY_AXIS",
+          "link": 7
+        },
+        {
+          "name": "base_seed",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "base_seed"
+          }
+        },
+        {
+          "name": "max_total_anlas",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "max_total_anlas"
+          }
+        },
+        {
+          "name": "request_delay",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "request_delay"
+          }
+        },
+        {
+          "name": "use_cache",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "use_cache"
+          }
+        },
+        {
+          "name": "cache_max_gb",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "cache_max_gb"
+          }
+        },
+        {
+          "name": "cell_gap",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "cell_gap"
+          }
+        },
+        {
+          "name": "label_height",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "label_height"
+          }
+        },
+        {
+          "name": "preview_max_edge",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "preview_max_edge"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "XY对比大图",
+          "type": "IMAGE",
+          "links": [
+            8
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "单元格图像批次",
+          "type": "IMAGE",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "单元格报告JSON",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        },
+        {
+          "name": "费用与统计",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 3
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIXYPlotV2"
+      },
+      "widgets_values": [
+        123456,
+        0.0,
+        0.5,
+        true,
+        10,
+        8,
+        72,
+        512
+      ],
+      "title": "XY参数对比｜每格1张｜最多6×6"
+    },
+    {
+      "id": 9,
+      "type": "PreviewImage",
+      "pos": [
+        1820,
+        40
+      ],
+      "size": [
+        560,
+        620
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 8
+        }
+      ],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": []
+    },
+    {
+      "id": 10,
+      "type": "MarkdownNote",
+      "pos": [
+        820,
+        720
+      ],
+      "size": [
+        1560,
+        360
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "XY图说明",
+      "properties": {
+        "text": "# NAI XY 对比图\n\n- 横纵轴各1–6个值，完整组合最多6×6；每个单元格都是一次 `n_samples=1` 请求。\n- 示例比较 Guidance × Steps。也可比较Seed、CFG、采样器、模型、提示词后缀、Vibe和精准参考强度。\n- 同一个参数不能同时作为X轴和Y轴。\n- “预览最大边长”只控制拼图和单元格预览的内存，不改变发送给NAI的生成分辨率。\n- 开启缓存后失败重跑只生成缺失单元格；建议设置总Anlas上限。\n"
+      },
+      "widgets_values": [
+        "# NAI XY 对比图\n\n- 横纵轴各1–6个值，完整组合最多6×6；每个单元格都是一次 `n_samples=1` 请求。\n- 示例比较 Guidance × Steps。也可比较Seed、CFG、采样器、模型、提示词后缀、Vibe和精准参考强度。\n- 同一个参数不能同时作为X轴和Y轴。\n- “预览最大边长”只控制拼图和单元格预览的内存，不改变发送给NAI的生成分辨率。\n- 开启缓存后失败重跑只生成缺失单元格；建议设置总Anlas上限。\n"
+      ],
+      "color": "#4a3b24",
+      "bgcolor": "#211b12"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      8,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      2,
+      2,
+      0,
+      8,
+      1,
+      "NAI_POSITIVE_PROMPT"
+    ],
+    [
+      3,
+      3,
+      0,
+      8,
+      2,
+      "NAI_NEGATIVE_PROMPT"
+    ],
+    [
+      4,
+      4,
+      0,
+      8,
+      3,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      5,
+      5,
+      0,
+      8,
+      4,
+      "NAI_ADVANCED_SETTINGS"
+    ],
+    [
+      6,
+      6,
+      0,
+      8,
+      5,
+      "NAI_XY_AXIS"
+    ],
+    [
+      7,
+      7,
+      0,
+      8,
+      6,
+      "NAI_XY_AXIS"
+    ],
+    [
+      8,
+      8,
+      0,
+      9,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.75,
+      "offset": [
+        80,
+        80
+      ]
+    },
+    "workflowInfo": {
+      "name": "NovelAI 参数对比图示例",
+      "description": "横纵轴参数组合，每格单张串行生成，带标签拼图、费用上限和缓存续跑。"
+    },
+    "frontendVersion": "1.45.20"
+  },
+  "version": 0.4
+}

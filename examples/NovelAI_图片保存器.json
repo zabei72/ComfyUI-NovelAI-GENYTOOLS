@@ -1,0 +1,659 @@
+{
+  "last_node_id": 10,
+  "last_link_id": 15,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "NAIModelLoaderV2",
+      "pos": [
+        40,
+        60
+      ],
+      "size": [
+        310,
+        150
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "积分与订阅",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIModelLoaderV2"
+      },
+      "widgets_values": [
+        "V4.5 完整版"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "NAIPositivePromptV2",
+      "pos": [
+        40,
+        260
+      ],
+      "size": [
+        340,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "正面提示词",
+          "type": "NAI_POSITIVE_PROMPT",
+          "links": [
+            3,
+            11
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIPositivePromptV2"
+      },
+      "widgets_values": [
+        "2girls, outdoors, detailed background, masterpiece"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "NAINegativePromptV2",
+      "pos": [
+        40,
+        490
+      ],
+      "size": [
+        340,
+        150
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "负面提示词",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "links": [
+            4,
+            12
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAINegativePromptV2"
+      },
+      "widgets_values": [
+        "bad anatomy, bad hands"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "NAICoreSettingsV2",
+      "pos": [
+        430,
+        40
+      ],
+      "size": [
+        330,
+        300
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "核心参数",
+          "type": "NAI_CORE_SETTINGS",
+          "links": [
+            2,
+            5,
+            13
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "尺寸摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAICoreSettingsV2"
+      },
+      "widgets_values": [
+        "普通竖图 832×1216",
+        832,
+        1216,
+        23,
+        5.0,
+        "欧拉祖先采样",
+        "卡拉斯"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "NAIAdvancedSettingsV2",
+      "pos": [
+        430,
+        390
+      ],
+      "size": [
+        330,
+        350
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "高级参数",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "links": [
+            6,
+            14
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIAdvancedSettingsV2"
+      },
+      "widgets_values": [
+        0.0,
+        0.0,
+        false,
+        "关闭",
+        false,
+        true,
+        "自定义",
+        "普通",
+        true,
+        "png"
+      ]
+    },
+    {
+      "id": 6,
+      "type": "NAICharacterRegionEditorV2",
+      "pos": [
+        820,
+        40
+      ],
+      "size": [
+        410,
+        680
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 1
+        },
+        {
+          "name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            7,
+            10
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "角色数量",
+          "type": "INT",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "配置摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAICharacterRegionEditorV2"
+      },
+      "widgets_values": [
+        "[{\"name\":\"角色 1\",\"positive\":\"girl, black hair, blue eyes\",\"negative\":\"blonde hair\",\"enabled\":true,\"ai_choice\":false,\"row\":2,\"col\":1},{\"name\":\"角色 2\",\"positive\":\"girl, blonde hair, green eyes\",\"negative\":\"black hair\",\"enabled\":true,\"ai_choice\":false,\"row\":2,\"col\":3}]"
+      ]
+    },
+    {
+      "id": 7,
+      "type": "NAITextToImageSamplerV2",
+      "pos": [
+        1300,
+        130
+      ],
+      "size": [
+        380,
+        410
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 7
+        },
+        {
+          "name": "positive",
+          "type": "NAI_POSITIVE_PROMPT",
+          "link": 3
+        },
+        {
+          "name": "negative",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "link": 4
+        },
+        {
+          "name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 5
+        },
+        {
+          "name": "advanced_settings",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像批次",
+          "type": "IMAGE",
+          "links": [
+            8,
+            9
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "实际Seed列表",
+          "type": "STRING",
+          "links": [
+            15
+          ],
+          "slot_index": 1
+        },
+        {
+          "name": "费用与统计",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAITextToImageSamplerV2"
+      },
+      "widgets_values": [
+        0,
+        1,
+        0.0
+      ]
+    },
+    {
+      "id": 8,
+      "type": "PreviewImage",
+      "pos": [
+        2260,
+        150
+      ],
+      "size": [
+        420,
+        480
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 8
+        }
+      ],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": []
+    },
+    {
+      "id": 9,
+      "type": "NAIImageSaverV2",
+      "pos": [
+        1740,
+        60
+      ],
+      "size": [
+        450,
+        650
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 9
+        },
+        {
+          "name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 10
+        },
+        {
+          "name": "positive",
+          "type": "NAI_POSITIVE_PROMPT",
+          "link": 11
+        },
+        {
+          "name": "negative",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "link": 12
+        },
+        {
+          "name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 13
+        },
+        {
+          "name": "advanced_settings",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "link": 14
+        },
+        {
+          "name": "seed_list",
+          "type": "STRING",
+          "link": 15,
+          "widget": {
+            "name": "seed_list"
+          }
+        },
+        {
+          "name": "request_kind",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "request_kind"
+          }
+        },
+        {
+          "name": "filename_prefix",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "filename_prefix"
+          }
+        },
+        {
+          "name": "format_mode",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "format_mode"
+          }
+        },
+        {
+          "name": "webp_quality",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "webp_quality"
+          }
+        },
+        {
+          "name": "webp_lossless",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "webp_lossless"
+          }
+        },
+        {
+          "name": "include_comfy_workflow",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "include_comfy_workflow"
+          }
+        },
+        {
+          "name": "strength",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "strength"
+          }
+        },
+        {
+          "name": "noise",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "noise"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像",
+          "type": "IMAGE",
+          "links": null,
+          "slot_index": 0
+        },
+        {
+          "name": "保存摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIImageSaverV2"
+      },
+      "widgets_values": [
+        "[0]",
+        "文生图",
+        "NovelAI/GENYTOOLS",
+        "跟随高级参数",
+        95,
+        true,
+        false,
+        0.7,
+        0.0
+      ],
+      "title": "NAI 图片保存器｜真实 PNG/WebP 与官方风格元数据"
+    },
+    {
+      "id": 10,
+      "type": "MarkdownNote",
+      "pos": [
+        1740,
+        760
+      ],
+      "size": [
+        920,
+        410
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "使用说明",
+      "properties": {
+        "text": "# NAI 图片保存器示例\n\n采样器的 **图像批次** 与 **实际Seed列表** 都要连接保存器；其余模型、提示词和参数连接同一套生成配置。\n\n- 高级参数里选 `png/webp`，保存器的“保存格式”设为“跟随高级参数”。\n- 也可在保存器里强制 PNG 或 WebP。\n- 保存器本身就是输出节点，不再连接 ComfyUI Save Image。\n- PNG 写 NovelAI iTXt；WebP 写 EXIF + XMP。\n- 默认不附加 ComfyUI 工作流，以保持 NAI 风格字段。\n- 本地文件没有 NovelAI 服务器签名，节点不会伪造 `signed_hash`。\n"
+      },
+      "widgets_values": [
+        "# NAI 图片保存器示例\n\n采样器的 **图像批次** 与 **实际Seed列表** 都要连接保存器；其余模型、提示词和参数连接同一套生成配置。\n\n- 高级参数里选 `png/webp`，保存器的“保存格式”设为“跟随高级参数”。\n- 也可在保存器里强制 PNG 或 WebP。\n- 保存器本身就是输出节点，不再连接 ComfyUI Save Image。\n- PNG 写 NovelAI iTXt；WebP 写 EXIF + XMP。\n- 默认不附加 ComfyUI 工作流，以保持 NAI 风格字段。\n- 本地文件没有 NovelAI 服务器签名，节点不会伪造 `signed_hash`。\n"
+      ],
+      "color": "#4a3b24",
+      "bgcolor": "#211b12"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      6,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      2,
+      4,
+      0,
+      6,
+      1,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      3,
+      2,
+      0,
+      7,
+      1,
+      "NAI_POSITIVE_PROMPT"
+    ],
+    [
+      4,
+      3,
+      0,
+      7,
+      2,
+      "NAI_NEGATIVE_PROMPT"
+    ],
+    [
+      5,
+      4,
+      0,
+      7,
+      3,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      6,
+      5,
+      0,
+      7,
+      4,
+      "NAI_ADVANCED_SETTINGS"
+    ],
+    [
+      7,
+      6,
+      0,
+      7,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      8,
+      7,
+      0,
+      8,
+      0,
+      "IMAGE"
+    ],
+    [
+      9,
+      7,
+      0,
+      9,
+      0,
+      "IMAGE"
+    ],
+    [
+      10,
+      6,
+      0,
+      9,
+      1,
+      "NAI_PIPE"
+    ],
+    [
+      11,
+      2,
+      0,
+      9,
+      2,
+      "NAI_POSITIVE_PROMPT"
+    ],
+    [
+      12,
+      3,
+      0,
+      9,
+      3,
+      "NAI_NEGATIVE_PROMPT"
+    ],
+    [
+      13,
+      4,
+      0,
+      9,
+      4,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      14,
+      5,
+      0,
+      9,
+      5,
+      "NAI_ADVANCED_SETTINGS"
+    ],
+    [
+      15,
+      7,
+      1,
+      9,
+      6,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "workflowInfo": {
+      "name": "NovelAI 图片保存器示例",
+      "description": "文生图批次保存为真实 PNG/WebP，并写入 NovelAI 官方风格元数据。"
+    }
+  },
+  "version": 0.4
+}

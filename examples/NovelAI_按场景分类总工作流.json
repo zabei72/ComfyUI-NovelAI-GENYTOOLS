@@ -1,0 +1,5969 @@
+{
+  "id": "novelai-scenario-00_按场景分类总工作流",
+  "revision": 0,
+  "last_node_id": 74,
+  "last_link_id": 61,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "MarkdownNote",
+      "pos": [
+        40,
+        20
+      ],
+      "size": [
+        740,
+        120
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "使用说明",
+      "properties": {
+        "text": "只使用模型、正负提示词和采样参数。调整生成张数后，一次输出 IMAGE 批次。",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "只使用模型、正负提示词和采样参数。调整生成张数后，一次输出 IMAGE 批次。"
+      ],
+      "color": "#49371f",
+      "bgcolor": "#21190f"
+    },
+    {
+      "id": 2,
+      "type": "NAIModelLoaderV2",
+      "pos": [
+        40,
+        190
+      ],
+      "size": [
+        350,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "localized_name": "model",
+          "type": "COMBO",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "积分与订阅",
+          "localized_name": "积分与订阅",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "① NAI 模型加载器",
+      "properties": {
+        "Node name for S&R": "NAIModelLoaderV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "V4.5 完整版"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "NAIPositivePromptV2",
+      "pos": [
+        430,
+        60
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "正面提示词",
+          "localized_name": "正面提示词",
+          "type": "NAI_POSITIVE_PROMPT",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "② 正面提示词",
+      "properties": {
+        "Node name for S&R": "NAIPositivePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "1girl, solo, detailed eyes, cinematic lighting"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "NAINegativePromptV2",
+      "pos": [
+        430,
+        300
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "负面提示词",
+          "localized_name": "负面提示词",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "③ 负面提示词",
+      "properties": {
+        "Node name for S&R": "NAINegativePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "bad anatomy, bad hands, extra fingers, text, watermark"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "NAICoreSettingsV2",
+      "pos": [
+        820,
+        40
+      ],
+      "size": [
+        360,
+        340
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "resolution",
+          "localized_name": "resolution",
+          "type": "COMBO",
+          "widget": {
+            "name": "resolution"
+          },
+          "link": null
+        },
+        {
+          "name": "width",
+          "localized_name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "name": "height",
+          "localized_name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "name": "steps",
+          "localized_name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "name": "guidance",
+          "localized_name": "guidance",
+          "type": "FLOAT",
+          "widget": {
+            "name": "guidance"
+          },
+          "link": null
+        },
+        {
+          "name": "sampler",
+          "localized_name": "sampler",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler"
+          },
+          "link": null
+        },
+        {
+          "name": "noise_schedule",
+          "localized_name": "noise_schedule",
+          "type": "COMBO",
+          "widget": {
+            "name": "noise_schedule"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "核心参数",
+          "localized_name": "核心参数",
+          "type": "NAI_CORE_SETTINGS",
+          "links": [
+            4
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "尺寸摘要",
+          "localized_name": "尺寸摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "④ 核心参数",
+      "properties": {
+        "Node name for S&R": "NAICoreSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "普通竖图 832×1216",
+        832,
+        1216,
+        23,
+        5.0,
+        "欧拉祖先采样",
+        "卡拉斯"
+      ]
+    },
+    {
+      "id": 6,
+      "type": "NAIAdvancedSettingsV2",
+      "pos": [
+        820,
+        420
+      ],
+      "size": [
+        360,
+        400
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "cfg_rescale",
+          "localized_name": "cfg_rescale",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_rescale"
+          },
+          "link": null
+        },
+        {
+          "name": "cfg_delay",
+          "localized_name": "cfg_delay",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_delay"
+          },
+          "link": null
+        },
+        {
+          "name": "decrisper",
+          "localized_name": "decrisper",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "decrisper"
+          },
+          "link": null
+        },
+        {
+          "name": "smea_mode",
+          "localized_name": "smea_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "smea_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "dynamic_thresholding",
+          "localized_name": "dynamic_thresholding",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "dynamic_thresholding"
+          },
+          "link": null
+        },
+        {
+          "name": "add_quality_tags",
+          "localized_name": "add_quality_tags",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "add_quality_tags"
+          },
+          "link": null
+        },
+        {
+          "name": "uc_preset",
+          "localized_name": "uc_preset",
+          "type": "COMBO",
+          "widget": {
+            "name": "uc_preset"
+          },
+          "link": null
+        },
+        {
+          "name": "model_mode",
+          "localized_name": "model_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "model_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "normalize_vibes",
+          "localized_name": "normalize_vibes",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "normalize_vibes"
+          },
+          "link": null
+        },
+        {
+          "name": "image_format",
+          "localized_name": "image_format",
+          "type": "COMBO",
+          "widget": {
+            "name": "image_format"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "高级参数",
+          "localized_name": "高级参数",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "links": [
+            5
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "⑤ 高级参数",
+      "properties": {
+        "Node name for S&R": "NAIAdvancedSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0.0,
+        0.0,
+        false,
+        "关闭",
+        false,
+        true,
+        "自定义",
+        "普通",
+        true,
+        "png"
+      ]
+    },
+    {
+      "id": 7,
+      "type": "NAITextToImageSamplerV2",
+      "pos": [
+        1320,
+        190
+      ],
+      "size": [
+        390,
+        330
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 1
+        },
+        {
+          "name": "positive",
+          "localized_name": "positive",
+          "type": "NAI_POSITIVE_PROMPT",
+          "link": 2
+        },
+        {
+          "name": "negative",
+          "localized_name": "negative",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "link": 3
+        },
+        {
+          "name": "core_settings",
+          "localized_name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 4
+        },
+        {
+          "name": "advanced_settings",
+          "localized_name": "advanced_settings",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "link": 5
+        },
+        {
+          "name": "seed",
+          "localized_name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "name": "image_count",
+          "localized_name": "image_count",
+          "type": "INT",
+          "widget": {
+            "name": "image_count"
+          },
+          "link": null
+        },
+        {
+          "name": "max_anlas",
+          "localized_name": "max_anlas",
+          "type": "FLOAT",
+          "widget": {
+            "name": "max_anlas"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像批次",
+          "localized_name": "图像批次",
+          "type": "IMAGE",
+          "links": [
+            6
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "实际Seed列表",
+          "localized_name": "实际Seed列表",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "费用与统计",
+          "localized_name": "费用与统计",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "title": "⑥ 文生图采样器",
+      "properties": {
+        "Node name for S&R": "NAITextToImageSamplerV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0,
+        1,
+        0.0
+      ]
+    },
+    {
+      "id": 8,
+      "type": "PreviewImage",
+      "pos": [
+        1760,
+        190
+      ],
+      "size": [
+        330,
+        280
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 2,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 6
+        }
+      ],
+      "outputs": [],
+      "title": "⑦ 文生图结果（默认禁用，运行此区时启用）",
+      "properties": {
+        "Node name for S&R": "PreviewImage",
+        "scenario_workflow": true
+      },
+      "widgets_values": [],
+      "color": "#682d38",
+      "bgcolor": "#2b171b"
+    },
+    {
+      "id": 9,
+      "type": "MarkdownNote",
+      "pos": [
+        2740,
+        20
+      ],
+      "size": [
+        740,
+        120
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "使用说明",
+      "properties": {
+        "text": "先选择输入图片；Strength 控制重绘幅度，Noise 建议从 0 开始。",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "先选择输入图片；Strength 控制重绘幅度，Noise 建议从 0 开始。"
+      ],
+      "color": "#49371f",
+      "bgcolor": "#21190f"
+    },
+    {
+      "id": 10,
+      "type": "NAIModelLoaderV2",
+      "pos": [
+        2740,
+        190
+      ],
+      "size": [
+        350,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "localized_name": "model",
+          "type": "COMBO",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            7
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "积分与订阅",
+          "localized_name": "积分与订阅",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "① NAI 模型加载器",
+      "properties": {
+        "Node name for S&R": "NAIModelLoaderV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "V4.5 完整版"
+      ]
+    },
+    {
+      "id": 11,
+      "type": "NAIPositivePromptV2",
+      "pos": [
+        3130,
+        60
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "正面提示词",
+          "localized_name": "正面提示词",
+          "type": "NAI_POSITIVE_PROMPT",
+          "links": [
+            8
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "② 正面提示词",
+      "properties": {
+        "Node name for S&R": "NAIPositivePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "1girl, solo, detailed eyes, cinematic lighting"
+      ]
+    },
+    {
+      "id": 12,
+      "type": "NAINegativePromptV2",
+      "pos": [
+        3130,
+        300
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "负面提示词",
+          "localized_name": "负面提示词",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "links": [
+            9
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "③ 负面提示词",
+      "properties": {
+        "Node name for S&R": "NAINegativePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "bad anatomy, bad hands, extra fingers, text, watermark"
+      ]
+    },
+    {
+      "id": 13,
+      "type": "NAICoreSettingsV2",
+      "pos": [
+        3520,
+        40
+      ],
+      "size": [
+        360,
+        340
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "resolution",
+          "localized_name": "resolution",
+          "type": "COMBO",
+          "widget": {
+            "name": "resolution"
+          },
+          "link": null
+        },
+        {
+          "name": "width",
+          "localized_name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "name": "height",
+          "localized_name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "name": "steps",
+          "localized_name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "name": "guidance",
+          "localized_name": "guidance",
+          "type": "FLOAT",
+          "widget": {
+            "name": "guidance"
+          },
+          "link": null
+        },
+        {
+          "name": "sampler",
+          "localized_name": "sampler",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler"
+          },
+          "link": null
+        },
+        {
+          "name": "noise_schedule",
+          "localized_name": "noise_schedule",
+          "type": "COMBO",
+          "widget": {
+            "name": "noise_schedule"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "核心参数",
+          "localized_name": "核心参数",
+          "type": "NAI_CORE_SETTINGS",
+          "links": [
+            10
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "尺寸摘要",
+          "localized_name": "尺寸摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "④ 核心参数",
+      "properties": {
+        "Node name for S&R": "NAICoreSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "普通竖图 832×1216",
+        832,
+        1216,
+        23,
+        5.0,
+        "欧拉祖先采样",
+        "卡拉斯"
+      ]
+    },
+    {
+      "id": 14,
+      "type": "NAIAdvancedSettingsV2",
+      "pos": [
+        3520,
+        420
+      ],
+      "size": [
+        360,
+        400
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "cfg_rescale",
+          "localized_name": "cfg_rescale",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_rescale"
+          },
+          "link": null
+        },
+        {
+          "name": "cfg_delay",
+          "localized_name": "cfg_delay",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_delay"
+          },
+          "link": null
+        },
+        {
+          "name": "decrisper",
+          "localized_name": "decrisper",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "decrisper"
+          },
+          "link": null
+        },
+        {
+          "name": "smea_mode",
+          "localized_name": "smea_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "smea_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "dynamic_thresholding",
+          "localized_name": "dynamic_thresholding",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "dynamic_thresholding"
+          },
+          "link": null
+        },
+        {
+          "name": "add_quality_tags",
+          "localized_name": "add_quality_tags",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "add_quality_tags"
+          },
+          "link": null
+        },
+        {
+          "name": "uc_preset",
+          "localized_name": "uc_preset",
+          "type": "COMBO",
+          "widget": {
+            "name": "uc_preset"
+          },
+          "link": null
+        },
+        {
+          "name": "model_mode",
+          "localized_name": "model_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "model_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "normalize_vibes",
+          "localized_name": "normalize_vibes",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "normalize_vibes"
+          },
+          "link": null
+        },
+        {
+          "name": "image_format",
+          "localized_name": "image_format",
+          "type": "COMBO",
+          "widget": {
+            "name": "image_format"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "高级参数",
+          "localized_name": "高级参数",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "links": [
+            11
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "⑤ 高级参数",
+      "properties": {
+        "Node name for S&R": "NAIAdvancedSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0.0,
+        0.0,
+        false,
+        "关闭",
+        false,
+        true,
+        "自定义",
+        "普通",
+        true,
+        "png"
+      ]
+    },
+    {
+      "id": 15,
+      "type": "LoadImage",
+      "pos": [
+        2740,
+        490
+      ],
+      "size": [
+        330,
+        330
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        },
+        {
+          "name": "upload",
+          "type": "IMAGEUPLOAD",
+          "widget": {
+            "name": "upload"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            12
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "⑥ 选择图生图原图",
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "input.png",
+        "image"
+      ]
+    },
+    {
+      "id": 16,
+      "type": "NAIImageToImageSamplerV2",
+      "pos": [
+        4020,
+        190
+      ],
+      "size": [
+        400,
+        430
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "localized_name": "image",
+          "type": "IMAGE",
+          "link": 12
+        },
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 7
+        },
+        {
+          "name": "positive",
+          "localized_name": "positive",
+          "type": "NAI_POSITIVE_PROMPT",
+          "link": 8
+        },
+        {
+          "name": "negative",
+          "localized_name": "negative",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "link": 9
+        },
+        {
+          "name": "core_settings",
+          "localized_name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 10
+        },
+        {
+          "name": "advanced_settings",
+          "localized_name": "advanced_settings",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "link": 11
+        },
+        {
+          "name": "seed",
+          "localized_name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "name": "image_count",
+          "localized_name": "image_count",
+          "type": "INT",
+          "widget": {
+            "name": "image_count"
+          },
+          "link": null
+        },
+        {
+          "name": "max_anlas",
+          "localized_name": "max_anlas",
+          "type": "FLOAT",
+          "widget": {
+            "name": "max_anlas"
+          },
+          "link": null
+        },
+        {
+          "name": "strength",
+          "localized_name": "strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength"
+          },
+          "link": null
+        },
+        {
+          "name": "noise",
+          "localized_name": "noise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "noise"
+          },
+          "link": null
+        },
+        {
+          "name": "size_mode",
+          "localized_name": "size_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "size_mode"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像批次",
+          "localized_name": "图像批次",
+          "type": "IMAGE",
+          "links": [
+            13
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "实际Seed列表",
+          "localized_name": "实际Seed列表",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "费用与统计",
+          "localized_name": "费用与统计",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "title": "⑦ 图生图采样器",
+      "properties": {
+        "Node name for S&R": "NAIImageToImageSamplerV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0,
+        1,
+        0.0,
+        0.55,
+        0.0,
+        "保持输入尺寸"
+      ]
+    },
+    {
+      "id": 17,
+      "type": "PreviewImage",
+      "pos": [
+        4460,
+        190
+      ],
+      "size": [
+        330,
+        280
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 2,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 13
+        }
+      ],
+      "outputs": [],
+      "title": "⑧ 图生图结果（默认禁用，运行此区时启用）",
+      "properties": {
+        "Node name for S&R": "PreviewImage",
+        "scenario_workflow": true
+      },
+      "widgets_values": [],
+      "color": "#682d38",
+      "bgcolor": "#2b171b"
+    },
+    {
+      "id": 18,
+      "type": "MarkdownNote",
+      "pos": [
+        40,
+        1000
+      ],
+      "size": [
+        740,
+        120
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "使用说明",
+      "properties": {
+        "text": "本地 Vibe 像 LoRA 一样接在模型与文生图采样器之间；可继续串联多个 Vibe。",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "本地 Vibe 像 LoRA 一样接在模型与文生图采样器之间；可继续串联多个 Vibe。"
+      ],
+      "color": "#49371f",
+      "bgcolor": "#21190f"
+    },
+    {
+      "id": 19,
+      "type": "NAIModelLoaderV2",
+      "pos": [
+        40,
+        1170
+      ],
+      "size": [
+        350,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "localized_name": "model",
+          "type": "COMBO",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            14
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "积分与订阅",
+          "localized_name": "积分与订阅",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "① NAI 模型加载器",
+      "properties": {
+        "Node name for S&R": "NAIModelLoaderV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "V4.5 完整版"
+      ]
+    },
+    {
+      "id": 20,
+      "type": "NAIPositivePromptV2",
+      "pos": [
+        430,
+        1040
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "正面提示词",
+          "localized_name": "正面提示词",
+          "type": "NAI_POSITIVE_PROMPT",
+          "links": [
+            16
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "② 正面提示词",
+      "properties": {
+        "Node name for S&R": "NAIPositivePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "1girl, solo, detailed eyes, cinematic lighting"
+      ]
+    },
+    {
+      "id": 21,
+      "type": "NAINegativePromptV2",
+      "pos": [
+        430,
+        1280
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "负面提示词",
+          "localized_name": "负面提示词",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "links": [
+            17
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "③ 负面提示词",
+      "properties": {
+        "Node name for S&R": "NAINegativePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "bad anatomy, bad hands, extra fingers, text, watermark"
+      ]
+    },
+    {
+      "id": 22,
+      "type": "NAICoreSettingsV2",
+      "pos": [
+        820,
+        1020
+      ],
+      "size": [
+        360,
+        340
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "resolution",
+          "localized_name": "resolution",
+          "type": "COMBO",
+          "widget": {
+            "name": "resolution"
+          },
+          "link": null
+        },
+        {
+          "name": "width",
+          "localized_name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "name": "height",
+          "localized_name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "name": "steps",
+          "localized_name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "name": "guidance",
+          "localized_name": "guidance",
+          "type": "FLOAT",
+          "widget": {
+            "name": "guidance"
+          },
+          "link": null
+        },
+        {
+          "name": "sampler",
+          "localized_name": "sampler",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler"
+          },
+          "link": null
+        },
+        {
+          "name": "noise_schedule",
+          "localized_name": "noise_schedule",
+          "type": "COMBO",
+          "widget": {
+            "name": "noise_schedule"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "核心参数",
+          "localized_name": "核心参数",
+          "type": "NAI_CORE_SETTINGS",
+          "links": [
+            18
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "尺寸摘要",
+          "localized_name": "尺寸摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "④ 核心参数",
+      "properties": {
+        "Node name for S&R": "NAICoreSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "普通竖图 832×1216",
+        832,
+        1216,
+        23,
+        5.0,
+        "欧拉祖先采样",
+        "卡拉斯"
+      ]
+    },
+    {
+      "id": 23,
+      "type": "NAIAdvancedSettingsV2",
+      "pos": [
+        820,
+        1400
+      ],
+      "size": [
+        360,
+        400
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "cfg_rescale",
+          "localized_name": "cfg_rescale",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_rescale"
+          },
+          "link": null
+        },
+        {
+          "name": "cfg_delay",
+          "localized_name": "cfg_delay",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_delay"
+          },
+          "link": null
+        },
+        {
+          "name": "decrisper",
+          "localized_name": "decrisper",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "decrisper"
+          },
+          "link": null
+        },
+        {
+          "name": "smea_mode",
+          "localized_name": "smea_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "smea_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "dynamic_thresholding",
+          "localized_name": "dynamic_thresholding",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "dynamic_thresholding"
+          },
+          "link": null
+        },
+        {
+          "name": "add_quality_tags",
+          "localized_name": "add_quality_tags",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "add_quality_tags"
+          },
+          "link": null
+        },
+        {
+          "name": "uc_preset",
+          "localized_name": "uc_preset",
+          "type": "COMBO",
+          "widget": {
+            "name": "uc_preset"
+          },
+          "link": null
+        },
+        {
+          "name": "model_mode",
+          "localized_name": "model_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "model_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "normalize_vibes",
+          "localized_name": "normalize_vibes",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "normalize_vibes"
+          },
+          "link": null
+        },
+        {
+          "name": "image_format",
+          "localized_name": "image_format",
+          "type": "COMBO",
+          "widget": {
+            "name": "image_format"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "高级参数",
+          "localized_name": "高级参数",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "links": [
+            19
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "⑤ 高级参数",
+      "properties": {
+        "Node name for S&R": "NAIAdvancedSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0.0,
+        0.0,
+        false,
+        "关闭",
+        false,
+        true,
+        "自定义",
+        "普通",
+        true,
+        "png"
+      ]
+    },
+    {
+      "id": 24,
+      "type": "NAIVibeFileLoaderV2",
+      "pos": [
+        1230,
+        1060
+      ],
+      "size": [
+        410,
+        330
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 14
+        },
+        {
+          "name": "vibe_file",
+          "localized_name": "vibe_file",
+          "type": "COMBO",
+          "widget": {
+            "name": "vibe_file"
+          },
+          "link": null
+        },
+        {
+          "name": "bundle_item",
+          "localized_name": "bundle_item",
+          "type": "STRING",
+          "widget": {
+            "name": "bundle_item"
+          },
+          "link": null
+        },
+        {
+          "name": "information_extracted",
+          "localized_name": "information_extracted",
+          "type": "FLOAT",
+          "widget": {
+            "name": "information_extracted"
+          },
+          "link": null
+        },
+        {
+          "name": "strength",
+          "localized_name": "strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength"
+          },
+          "link": null
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            15
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "Vibe摘要",
+          "localized_name": "Vibe摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "⑥ 加载本地风格参考",
+      "properties": {
+        "Node name for S&R": "NAIVibeFileLoaderV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "7c5503-2c21b2.naiv4vibe",
+        "全部",
+        1.0,
+        0.6,
+        true
+      ]
+    },
+    {
+      "id": 25,
+      "type": "NAITextToImageSamplerV2",
+      "pos": [
+        1690,
+        1170
+      ],
+      "size": [
+        390,
+        330
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 15
+        },
+        {
+          "name": "positive",
+          "localized_name": "positive",
+          "type": "NAI_POSITIVE_PROMPT",
+          "link": 16
+        },
+        {
+          "name": "negative",
+          "localized_name": "negative",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "link": 17
+        },
+        {
+          "name": "core_settings",
+          "localized_name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 18
+        },
+        {
+          "name": "advanced_settings",
+          "localized_name": "advanced_settings",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "link": 19
+        },
+        {
+          "name": "seed",
+          "localized_name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "name": "image_count",
+          "localized_name": "image_count",
+          "type": "INT",
+          "widget": {
+            "name": "image_count"
+          },
+          "link": null
+        },
+        {
+          "name": "max_anlas",
+          "localized_name": "max_anlas",
+          "type": "FLOAT",
+          "widget": {
+            "name": "max_anlas"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像批次",
+          "localized_name": "图像批次",
+          "type": "IMAGE",
+          "links": [
+            20
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "实际Seed列表",
+          "localized_name": "实际Seed列表",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "费用与统计",
+          "localized_name": "费用与统计",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "title": "⑦ 风格参考文生图采样器",
+      "properties": {
+        "Node name for S&R": "NAITextToImageSamplerV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0,
+        1,
+        0.0
+      ]
+    },
+    {
+      "id": 26,
+      "type": "PreviewImage",
+      "pos": [
+        2130,
+        1170
+      ],
+      "size": [
+        330,
+        280
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 2,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 20
+        }
+      ],
+      "outputs": [],
+      "title": "⑧ 风格参考文生图结果（默认禁用，运行此区时启用）",
+      "properties": {
+        "Node name for S&R": "PreviewImage",
+        "scenario_workflow": true
+      },
+      "widgets_values": [],
+      "color": "#682d38",
+      "bgcolor": "#2b171b"
+    },
+    {
+      "id": 27,
+      "type": "MarkdownNote",
+      "pos": [
+        2740,
+        1000
+      ],
+      "size": [
+        740,
+        120
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "使用说明",
+      "properties": {
+        "text": "V4/V4.5 多角色场景。点击角色分区节点中的角色卡片，设置正负提示词及 AI/5×5 网格位置。",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "V4/V4.5 多角色场景。点击角色分区节点中的角色卡片，设置正负提示词及 AI/5×5 网格位置。"
+      ],
+      "color": "#49371f",
+      "bgcolor": "#21190f"
+    },
+    {
+      "id": 28,
+      "type": "NAIModelLoaderV2",
+      "pos": [
+        2740,
+        1170
+      ],
+      "size": [
+        350,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "localized_name": "model",
+          "type": "COMBO",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            21
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "积分与订阅",
+          "localized_name": "积分与订阅",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "① NAI 模型加载器",
+      "properties": {
+        "Node name for S&R": "NAIModelLoaderV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "V4.5 完整版"
+      ]
+    },
+    {
+      "id": 29,
+      "type": "NAIPositivePromptV2",
+      "pos": [
+        3130,
+        1040
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "正面提示词",
+          "localized_name": "正面提示词",
+          "type": "NAI_POSITIVE_PROMPT",
+          "links": [
+            24
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "② 正面提示词",
+      "properties": {
+        "Node name for S&R": "NAIPositivePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "1girl, solo, detailed eyes, cinematic lighting"
+      ]
+    },
+    {
+      "id": 30,
+      "type": "NAINegativePromptV2",
+      "pos": [
+        3130,
+        1280
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "负面提示词",
+          "localized_name": "负面提示词",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "links": [
+            25
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "③ 负面提示词",
+      "properties": {
+        "Node name for S&R": "NAINegativePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "bad anatomy, bad hands, extra fingers, text, watermark"
+      ]
+    },
+    {
+      "id": 31,
+      "type": "NAICoreSettingsV2",
+      "pos": [
+        3520,
+        1020
+      ],
+      "size": [
+        360,
+        340
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "resolution",
+          "localized_name": "resolution",
+          "type": "COMBO",
+          "widget": {
+            "name": "resolution"
+          },
+          "link": null
+        },
+        {
+          "name": "width",
+          "localized_name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "name": "height",
+          "localized_name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "name": "steps",
+          "localized_name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "name": "guidance",
+          "localized_name": "guidance",
+          "type": "FLOAT",
+          "widget": {
+            "name": "guidance"
+          },
+          "link": null
+        },
+        {
+          "name": "sampler",
+          "localized_name": "sampler",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler"
+          },
+          "link": null
+        },
+        {
+          "name": "noise_schedule",
+          "localized_name": "noise_schedule",
+          "type": "COMBO",
+          "widget": {
+            "name": "noise_schedule"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "核心参数",
+          "localized_name": "核心参数",
+          "type": "NAI_CORE_SETTINGS",
+          "links": [
+            22,
+            26
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "尺寸摘要",
+          "localized_name": "尺寸摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "④ 核心参数",
+      "properties": {
+        "Node name for S&R": "NAICoreSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "普通竖图 832×1216",
+        832,
+        1216,
+        23,
+        5.0,
+        "欧拉祖先采样",
+        "卡拉斯"
+      ]
+    },
+    {
+      "id": 32,
+      "type": "NAIAdvancedSettingsV2",
+      "pos": [
+        3520,
+        1400
+      ],
+      "size": [
+        360,
+        400
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "cfg_rescale",
+          "localized_name": "cfg_rescale",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_rescale"
+          },
+          "link": null
+        },
+        {
+          "name": "cfg_delay",
+          "localized_name": "cfg_delay",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_delay"
+          },
+          "link": null
+        },
+        {
+          "name": "decrisper",
+          "localized_name": "decrisper",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "decrisper"
+          },
+          "link": null
+        },
+        {
+          "name": "smea_mode",
+          "localized_name": "smea_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "smea_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "dynamic_thresholding",
+          "localized_name": "dynamic_thresholding",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "dynamic_thresholding"
+          },
+          "link": null
+        },
+        {
+          "name": "add_quality_tags",
+          "localized_name": "add_quality_tags",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "add_quality_tags"
+          },
+          "link": null
+        },
+        {
+          "name": "uc_preset",
+          "localized_name": "uc_preset",
+          "type": "COMBO",
+          "widget": {
+            "name": "uc_preset"
+          },
+          "link": null
+        },
+        {
+          "name": "model_mode",
+          "localized_name": "model_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "model_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "normalize_vibes",
+          "localized_name": "normalize_vibes",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "normalize_vibes"
+          },
+          "link": null
+        },
+        {
+          "name": "image_format",
+          "localized_name": "image_format",
+          "type": "COMBO",
+          "widget": {
+            "name": "image_format"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "高级参数",
+          "localized_name": "高级参数",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "links": [
+            27
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "⑤ 高级参数",
+      "properties": {
+        "Node name for S&R": "NAIAdvancedSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0.0,
+        0.0,
+        false,
+        "关闭",
+        false,
+        true,
+        "自定义",
+        "普通",
+        true,
+        "png"
+      ]
+    },
+    {
+      "id": 33,
+      "type": "NAICharacterRegionEditorV2",
+      "pos": [
+        3930,
+        1060
+      ],
+      "size": [
+        470,
+        600
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 21
+        },
+        {
+          "name": "core_settings",
+          "localized_name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 22
+        },
+        {
+          "name": "roles_json",
+          "localized_name": "roles_json",
+          "type": "STRING",
+          "widget": {
+            "name": "roles_json"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            23
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "角色数量",
+          "localized_name": "角色数量",
+          "type": "INT",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "配置摘要",
+          "localized_name": "配置摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "title": "⑥ 角色分区编辑器",
+      "properties": {
+        "Node name for S&R": "NAICharacterRegionEditorV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "[{\"name\":\"角色 1\",\"positive\":\"girl, black hair, blue eyes\",\"negative\":\"blonde hair\",\"enabled\":true,\"ai_choice\":false,\"row\":2,\"col\":1},{\"name\":\"角色 2\",\"positive\":\"girl, blonde hair, green eyes\",\"negative\":\"black hair\",\"enabled\":true,\"ai_choice\":false,\"row\":2,\"col\":3}]"
+      ]
+    },
+    {
+      "id": 34,
+      "type": "NAITextToImageSamplerV2",
+      "pos": [
+        4450,
+        1170
+      ],
+      "size": [
+        390,
+        330
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 23
+        },
+        {
+          "name": "positive",
+          "localized_name": "positive",
+          "type": "NAI_POSITIVE_PROMPT",
+          "link": 24
+        },
+        {
+          "name": "negative",
+          "localized_name": "negative",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "link": 25
+        },
+        {
+          "name": "core_settings",
+          "localized_name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 26
+        },
+        {
+          "name": "advanced_settings",
+          "localized_name": "advanced_settings",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "link": 27
+        },
+        {
+          "name": "seed",
+          "localized_name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "name": "image_count",
+          "localized_name": "image_count",
+          "type": "INT",
+          "widget": {
+            "name": "image_count"
+          },
+          "link": null
+        },
+        {
+          "name": "max_anlas",
+          "localized_name": "max_anlas",
+          "type": "FLOAT",
+          "widget": {
+            "name": "max_anlas"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像批次",
+          "localized_name": "图像批次",
+          "type": "IMAGE",
+          "links": [
+            28
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "实际Seed列表",
+          "localized_name": "实际Seed列表",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "费用与统计",
+          "localized_name": "费用与统计",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "title": "⑦ 角色文生图采样器",
+      "properties": {
+        "Node name for S&R": "NAITextToImageSamplerV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0,
+        1,
+        0.0
+      ]
+    },
+    {
+      "id": 35,
+      "type": "PreviewImage",
+      "pos": [
+        4890,
+        1170
+      ],
+      "size": [
+        330,
+        280
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 2,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 28
+        }
+      ],
+      "outputs": [],
+      "title": "⑧ 角色文生图结果（默认禁用，运行此区时启用）",
+      "properties": {
+        "Node name for S&R": "PreviewImage",
+        "scenario_workflow": true
+      },
+      "widgets_values": [],
+      "color": "#682d38",
+      "bgcolor": "#2b171b"
+    },
+    {
+      "id": 36,
+      "type": "MarkdownNote",
+      "pos": [
+        40,
+        1980
+      ],
+      "size": [
+        740,
+        120
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "使用说明",
+      "properties": {
+        "text": "输入图片控制构图，本地 Vibe 控制风格或特征；Vibe 接在模型和图生图采样器之间。",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "输入图片控制构图，本地 Vibe 控制风格或特征；Vibe 接在模型和图生图采样器之间。"
+      ],
+      "color": "#49371f",
+      "bgcolor": "#21190f"
+    },
+    {
+      "id": 37,
+      "type": "NAIModelLoaderV2",
+      "pos": [
+        40,
+        2150
+      ],
+      "size": [
+        350,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "localized_name": "model",
+          "type": "COMBO",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            29
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "积分与订阅",
+          "localized_name": "积分与订阅",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "① NAI 模型加载器",
+      "properties": {
+        "Node name for S&R": "NAIModelLoaderV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "V4.5 完整版"
+      ]
+    },
+    {
+      "id": 38,
+      "type": "NAIPositivePromptV2",
+      "pos": [
+        430,
+        2020
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "正面提示词",
+          "localized_name": "正面提示词",
+          "type": "NAI_POSITIVE_PROMPT",
+          "links": [
+            31
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "② 正面提示词",
+      "properties": {
+        "Node name for S&R": "NAIPositivePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "1girl, solo, detailed eyes, cinematic lighting"
+      ]
+    },
+    {
+      "id": 39,
+      "type": "NAINegativePromptV2",
+      "pos": [
+        430,
+        2260
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "负面提示词",
+          "localized_name": "负面提示词",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "links": [
+            32
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "③ 负面提示词",
+      "properties": {
+        "Node name for S&R": "NAINegativePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "bad anatomy, bad hands, extra fingers, text, watermark"
+      ]
+    },
+    {
+      "id": 40,
+      "type": "NAICoreSettingsV2",
+      "pos": [
+        820,
+        2000
+      ],
+      "size": [
+        360,
+        340
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "resolution",
+          "localized_name": "resolution",
+          "type": "COMBO",
+          "widget": {
+            "name": "resolution"
+          },
+          "link": null
+        },
+        {
+          "name": "width",
+          "localized_name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "name": "height",
+          "localized_name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "name": "steps",
+          "localized_name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "name": "guidance",
+          "localized_name": "guidance",
+          "type": "FLOAT",
+          "widget": {
+            "name": "guidance"
+          },
+          "link": null
+        },
+        {
+          "name": "sampler",
+          "localized_name": "sampler",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler"
+          },
+          "link": null
+        },
+        {
+          "name": "noise_schedule",
+          "localized_name": "noise_schedule",
+          "type": "COMBO",
+          "widget": {
+            "name": "noise_schedule"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "核心参数",
+          "localized_name": "核心参数",
+          "type": "NAI_CORE_SETTINGS",
+          "links": [
+            33
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "尺寸摘要",
+          "localized_name": "尺寸摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "④ 核心参数",
+      "properties": {
+        "Node name for S&R": "NAICoreSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "普通竖图 832×1216",
+        832,
+        1216,
+        23,
+        5.0,
+        "欧拉祖先采样",
+        "卡拉斯"
+      ]
+    },
+    {
+      "id": 41,
+      "type": "NAIAdvancedSettingsV2",
+      "pos": [
+        820,
+        2380
+      ],
+      "size": [
+        360,
+        400
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "cfg_rescale",
+          "localized_name": "cfg_rescale",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_rescale"
+          },
+          "link": null
+        },
+        {
+          "name": "cfg_delay",
+          "localized_name": "cfg_delay",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_delay"
+          },
+          "link": null
+        },
+        {
+          "name": "decrisper",
+          "localized_name": "decrisper",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "decrisper"
+          },
+          "link": null
+        },
+        {
+          "name": "smea_mode",
+          "localized_name": "smea_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "smea_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "dynamic_thresholding",
+          "localized_name": "dynamic_thresholding",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "dynamic_thresholding"
+          },
+          "link": null
+        },
+        {
+          "name": "add_quality_tags",
+          "localized_name": "add_quality_tags",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "add_quality_tags"
+          },
+          "link": null
+        },
+        {
+          "name": "uc_preset",
+          "localized_name": "uc_preset",
+          "type": "COMBO",
+          "widget": {
+            "name": "uc_preset"
+          },
+          "link": null
+        },
+        {
+          "name": "model_mode",
+          "localized_name": "model_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "model_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "normalize_vibes",
+          "localized_name": "normalize_vibes",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "normalize_vibes"
+          },
+          "link": null
+        },
+        {
+          "name": "image_format",
+          "localized_name": "image_format",
+          "type": "COMBO",
+          "widget": {
+            "name": "image_format"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "高级参数",
+          "localized_name": "高级参数",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "links": [
+            34
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "⑤ 高级参数",
+      "properties": {
+        "Node name for S&R": "NAIAdvancedSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0.0,
+        0.0,
+        false,
+        "关闭",
+        false,
+        true,
+        "自定义",
+        "普通",
+        true,
+        "png"
+      ]
+    },
+    {
+      "id": 42,
+      "type": "LoadImage",
+      "pos": [
+        40,
+        2450
+      ],
+      "size": [
+        330,
+        330
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        },
+        {
+          "name": "upload",
+          "type": "IMAGEUPLOAD",
+          "widget": {
+            "name": "upload"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            35
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "⑥ 选择图生图原图",
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "input.png",
+        "image"
+      ]
+    },
+    {
+      "id": 43,
+      "type": "NAIVibeFileLoaderV2",
+      "pos": [
+        1230,
+        2000
+      ],
+      "size": [
+        410,
+        330
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 29
+        },
+        {
+          "name": "vibe_file",
+          "localized_name": "vibe_file",
+          "type": "COMBO",
+          "widget": {
+            "name": "vibe_file"
+          },
+          "link": null
+        },
+        {
+          "name": "bundle_item",
+          "localized_name": "bundle_item",
+          "type": "STRING",
+          "widget": {
+            "name": "bundle_item"
+          },
+          "link": null
+        },
+        {
+          "name": "information_extracted",
+          "localized_name": "information_extracted",
+          "type": "FLOAT",
+          "widget": {
+            "name": "information_extracted"
+          },
+          "link": null
+        },
+        {
+          "name": "strength",
+          "localized_name": "strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength"
+          },
+          "link": null
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            30
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "Vibe摘要",
+          "localized_name": "Vibe摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "⑥ 加载本地风格参考",
+      "properties": {
+        "Node name for S&R": "NAIVibeFileLoaderV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "7c5503-2c21b2.naiv4vibe",
+        "全部",
+        1.0,
+        0.6,
+        true
+      ]
+    },
+    {
+      "id": 44,
+      "type": "NAIImageToImageSamplerV2",
+      "pos": [
+        1690,
+        2130
+      ],
+      "size": [
+        410,
+        430
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "localized_name": "image",
+          "type": "IMAGE",
+          "link": 35
+        },
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 30
+        },
+        {
+          "name": "positive",
+          "localized_name": "positive",
+          "type": "NAI_POSITIVE_PROMPT",
+          "link": 31
+        },
+        {
+          "name": "negative",
+          "localized_name": "negative",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "link": 32
+        },
+        {
+          "name": "core_settings",
+          "localized_name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 33
+        },
+        {
+          "name": "advanced_settings",
+          "localized_name": "advanced_settings",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "link": 34
+        },
+        {
+          "name": "seed",
+          "localized_name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "name": "image_count",
+          "localized_name": "image_count",
+          "type": "INT",
+          "widget": {
+            "name": "image_count"
+          },
+          "link": null
+        },
+        {
+          "name": "max_anlas",
+          "localized_name": "max_anlas",
+          "type": "FLOAT",
+          "widget": {
+            "name": "max_anlas"
+          },
+          "link": null
+        },
+        {
+          "name": "strength",
+          "localized_name": "strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength"
+          },
+          "link": null
+        },
+        {
+          "name": "noise",
+          "localized_name": "noise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "noise"
+          },
+          "link": null
+        },
+        {
+          "name": "size_mode",
+          "localized_name": "size_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "size_mode"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像批次",
+          "localized_name": "图像批次",
+          "type": "IMAGE",
+          "links": [
+            36
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "实际Seed列表",
+          "localized_name": "实际Seed列表",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "费用与统计",
+          "localized_name": "费用与统计",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "title": "⑦ 风格参考图生图采样器",
+      "properties": {
+        "Node name for S&R": "NAIImageToImageSamplerV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0,
+        1,
+        0.0,
+        0.55,
+        0.0,
+        "保持输入尺寸"
+      ]
+    },
+    {
+      "id": 45,
+      "type": "PreviewImage",
+      "pos": [
+        2150,
+        2150
+      ],
+      "size": [
+        330,
+        280
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 2,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 36
+        }
+      ],
+      "outputs": [],
+      "title": "⑧ 风格参考图生图结果（默认禁用，运行此区时启用）",
+      "properties": {
+        "Node name for S&R": "PreviewImage",
+        "scenario_workflow": true
+      },
+      "widgets_values": [],
+      "color": "#682d38",
+      "bgcolor": "#2b171b"
+    },
+    {
+      "id": 46,
+      "type": "MarkdownNote",
+      "pos": [
+        2740,
+        1980
+      ],
+      "size": [
+        740,
+        120
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "使用说明",
+      "properties": {
+        "text": "输入图片提供构图，同时使用 V4/V4.5 角色分区约束每个角色的特征和位置。",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "输入图片提供构图，同时使用 V4/V4.5 角色分区约束每个角色的特征和位置。"
+      ],
+      "color": "#49371f",
+      "bgcolor": "#21190f"
+    },
+    {
+      "id": 47,
+      "type": "NAIModelLoaderV2",
+      "pos": [
+        2740,
+        2150
+      ],
+      "size": [
+        350,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "localized_name": "model",
+          "type": "COMBO",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            37
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "积分与订阅",
+          "localized_name": "积分与订阅",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "① NAI 模型加载器",
+      "properties": {
+        "Node name for S&R": "NAIModelLoaderV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "V4.5 完整版"
+      ]
+    },
+    {
+      "id": 48,
+      "type": "NAIPositivePromptV2",
+      "pos": [
+        3130,
+        2020
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "正面提示词",
+          "localized_name": "正面提示词",
+          "type": "NAI_POSITIVE_PROMPT",
+          "links": [
+            40
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "② 正面提示词",
+      "properties": {
+        "Node name for S&R": "NAIPositivePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "1girl, solo, detailed eyes, cinematic lighting"
+      ]
+    },
+    {
+      "id": 49,
+      "type": "NAINegativePromptV2",
+      "pos": [
+        3130,
+        2260
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "负面提示词",
+          "localized_name": "负面提示词",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "links": [
+            41
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "③ 负面提示词",
+      "properties": {
+        "Node name for S&R": "NAINegativePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "bad anatomy, bad hands, extra fingers, text, watermark"
+      ]
+    },
+    {
+      "id": 50,
+      "type": "NAICoreSettingsV2",
+      "pos": [
+        3520,
+        2000
+      ],
+      "size": [
+        360,
+        340
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "resolution",
+          "localized_name": "resolution",
+          "type": "COMBO",
+          "widget": {
+            "name": "resolution"
+          },
+          "link": null
+        },
+        {
+          "name": "width",
+          "localized_name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "name": "height",
+          "localized_name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "name": "steps",
+          "localized_name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "name": "guidance",
+          "localized_name": "guidance",
+          "type": "FLOAT",
+          "widget": {
+            "name": "guidance"
+          },
+          "link": null
+        },
+        {
+          "name": "sampler",
+          "localized_name": "sampler",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler"
+          },
+          "link": null
+        },
+        {
+          "name": "noise_schedule",
+          "localized_name": "noise_schedule",
+          "type": "COMBO",
+          "widget": {
+            "name": "noise_schedule"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "核心参数",
+          "localized_name": "核心参数",
+          "type": "NAI_CORE_SETTINGS",
+          "links": [
+            38,
+            42
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "尺寸摘要",
+          "localized_name": "尺寸摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "④ 核心参数",
+      "properties": {
+        "Node name for S&R": "NAICoreSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "普通竖图 832×1216",
+        832,
+        1216,
+        23,
+        5.0,
+        "欧拉祖先采样",
+        "卡拉斯"
+      ]
+    },
+    {
+      "id": 51,
+      "type": "NAIAdvancedSettingsV2",
+      "pos": [
+        3520,
+        2380
+      ],
+      "size": [
+        360,
+        400
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "cfg_rescale",
+          "localized_name": "cfg_rescale",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_rescale"
+          },
+          "link": null
+        },
+        {
+          "name": "cfg_delay",
+          "localized_name": "cfg_delay",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_delay"
+          },
+          "link": null
+        },
+        {
+          "name": "decrisper",
+          "localized_name": "decrisper",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "decrisper"
+          },
+          "link": null
+        },
+        {
+          "name": "smea_mode",
+          "localized_name": "smea_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "smea_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "dynamic_thresholding",
+          "localized_name": "dynamic_thresholding",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "dynamic_thresholding"
+          },
+          "link": null
+        },
+        {
+          "name": "add_quality_tags",
+          "localized_name": "add_quality_tags",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "add_quality_tags"
+          },
+          "link": null
+        },
+        {
+          "name": "uc_preset",
+          "localized_name": "uc_preset",
+          "type": "COMBO",
+          "widget": {
+            "name": "uc_preset"
+          },
+          "link": null
+        },
+        {
+          "name": "model_mode",
+          "localized_name": "model_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "model_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "normalize_vibes",
+          "localized_name": "normalize_vibes",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "normalize_vibes"
+          },
+          "link": null
+        },
+        {
+          "name": "image_format",
+          "localized_name": "image_format",
+          "type": "COMBO",
+          "widget": {
+            "name": "image_format"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "高级参数",
+          "localized_name": "高级参数",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "links": [
+            43
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "⑤ 高级参数",
+      "properties": {
+        "Node name for S&R": "NAIAdvancedSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0.0,
+        0.0,
+        false,
+        "关闭",
+        false,
+        true,
+        "自定义",
+        "普通",
+        true,
+        "png"
+      ]
+    },
+    {
+      "id": 52,
+      "type": "LoadImage",
+      "pos": [
+        2740,
+        2450
+      ],
+      "size": [
+        330,
+        330
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        },
+        {
+          "name": "upload",
+          "type": "IMAGEUPLOAD",
+          "widget": {
+            "name": "upload"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            44
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "⑥ 选择图生图原图",
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "input.png",
+        "image"
+      ]
+    },
+    {
+      "id": 53,
+      "type": "NAICharacterRegionEditorV2",
+      "pos": [
+        3930,
+        2040
+      ],
+      "size": [
+        470,
+        600
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 37
+        },
+        {
+          "name": "core_settings",
+          "localized_name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 38
+        },
+        {
+          "name": "roles_json",
+          "localized_name": "roles_json",
+          "type": "STRING",
+          "widget": {
+            "name": "roles_json"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            39
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "角色数量",
+          "localized_name": "角色数量",
+          "type": "INT",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "配置摘要",
+          "localized_name": "配置摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "title": "⑥ 角色分区编辑器",
+      "properties": {
+        "Node name for S&R": "NAICharacterRegionEditorV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "[{\"name\":\"角色 1\",\"positive\":\"girl, black hair, blue eyes\",\"negative\":\"blonde hair\",\"enabled\":true,\"ai_choice\":false,\"row\":2,\"col\":1},{\"name\":\"角色 2\",\"positive\":\"girl, blonde hair, green eyes\",\"negative\":\"black hair\",\"enabled\":true,\"ai_choice\":false,\"row\":2,\"col\":3}]"
+      ]
+    },
+    {
+      "id": 54,
+      "type": "NAIImageToImageSamplerV2",
+      "pos": [
+        4450,
+        2130
+      ],
+      "size": [
+        410,
+        430
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "localized_name": "image",
+          "type": "IMAGE",
+          "link": 44
+        },
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 39
+        },
+        {
+          "name": "positive",
+          "localized_name": "positive",
+          "type": "NAI_POSITIVE_PROMPT",
+          "link": 40
+        },
+        {
+          "name": "negative",
+          "localized_name": "negative",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "link": 41
+        },
+        {
+          "name": "core_settings",
+          "localized_name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 42
+        },
+        {
+          "name": "advanced_settings",
+          "localized_name": "advanced_settings",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "link": 43
+        },
+        {
+          "name": "seed",
+          "localized_name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "name": "image_count",
+          "localized_name": "image_count",
+          "type": "INT",
+          "widget": {
+            "name": "image_count"
+          },
+          "link": null
+        },
+        {
+          "name": "max_anlas",
+          "localized_name": "max_anlas",
+          "type": "FLOAT",
+          "widget": {
+            "name": "max_anlas"
+          },
+          "link": null
+        },
+        {
+          "name": "strength",
+          "localized_name": "strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength"
+          },
+          "link": null
+        },
+        {
+          "name": "noise",
+          "localized_name": "noise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "noise"
+          },
+          "link": null
+        },
+        {
+          "name": "size_mode",
+          "localized_name": "size_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "size_mode"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像批次",
+          "localized_name": "图像批次",
+          "type": "IMAGE",
+          "links": [
+            45
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "实际Seed列表",
+          "localized_name": "实际Seed列表",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "费用与统计",
+          "localized_name": "费用与统计",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "title": "⑦ 角色图生图采样器",
+      "properties": {
+        "Node name for S&R": "NAIImageToImageSamplerV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0,
+        1,
+        0.0,
+        0.55,
+        0.0,
+        "保持输入尺寸"
+      ]
+    },
+    {
+      "id": 55,
+      "type": "PreviewImage",
+      "pos": [
+        4910,
+        2150
+      ],
+      "size": [
+        330,
+        280
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 2,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 45
+        }
+      ],
+      "outputs": [],
+      "title": "⑧ 角色图生图结果（默认禁用，运行此区时启用）",
+      "properties": {
+        "Node name for S&R": "PreviewImage",
+        "scenario_workflow": true
+      },
+      "widgets_values": [],
+      "color": "#682d38",
+      "bgcolor": "#2b171b"
+    },
+    {
+      "id": 56,
+      "type": "MarkdownNote",
+      "pos": [
+        40,
+        2960
+      ],
+      "size": [
+        740,
+        120
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "使用说明",
+      "properties": {
+        "text": "Load Image 的 MASK 接入局部重绘采样器。白色区域重绘；可先在 ComfyUI 遮罩编辑器中绘制遮罩。",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "Load Image 的 MASK 接入局部重绘采样器。白色区域重绘；可先在 ComfyUI 遮罩编辑器中绘制遮罩。"
+      ],
+      "color": "#49371f",
+      "bgcolor": "#21190f"
+    },
+    {
+      "id": 57,
+      "type": "NAIModelLoaderV2",
+      "pos": [
+        40,
+        3130
+      ],
+      "size": [
+        350,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "localized_name": "model",
+          "type": "COMBO",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            46
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "积分与订阅",
+          "localized_name": "积分与订阅",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "① NAI 模型加载器",
+      "properties": {
+        "Node name for S&R": "NAIModelLoaderV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "V4.5 完整版"
+      ]
+    },
+    {
+      "id": 58,
+      "type": "NAIPositivePromptV2",
+      "pos": [
+        430,
+        3000
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "正面提示词",
+          "localized_name": "正面提示词",
+          "type": "NAI_POSITIVE_PROMPT",
+          "links": [
+            47
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "② 正面提示词",
+      "properties": {
+        "Node name for S&R": "NAIPositivePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "1girl, solo, detailed eyes, cinematic lighting"
+      ]
+    },
+    {
+      "id": 59,
+      "type": "NAINegativePromptV2",
+      "pos": [
+        430,
+        3240
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "负面提示词",
+          "localized_name": "负面提示词",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "links": [
+            48
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "③ 负面提示词",
+      "properties": {
+        "Node name for S&R": "NAINegativePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "bad anatomy, bad hands, extra fingers, text, watermark"
+      ]
+    },
+    {
+      "id": 60,
+      "type": "NAICoreSettingsV2",
+      "pos": [
+        820,
+        2980
+      ],
+      "size": [
+        360,
+        340
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "resolution",
+          "localized_name": "resolution",
+          "type": "COMBO",
+          "widget": {
+            "name": "resolution"
+          },
+          "link": null
+        },
+        {
+          "name": "width",
+          "localized_name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "name": "height",
+          "localized_name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "name": "steps",
+          "localized_name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "name": "guidance",
+          "localized_name": "guidance",
+          "type": "FLOAT",
+          "widget": {
+            "name": "guidance"
+          },
+          "link": null
+        },
+        {
+          "name": "sampler",
+          "localized_name": "sampler",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler"
+          },
+          "link": null
+        },
+        {
+          "name": "noise_schedule",
+          "localized_name": "noise_schedule",
+          "type": "COMBO",
+          "widget": {
+            "name": "noise_schedule"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "核心参数",
+          "localized_name": "核心参数",
+          "type": "NAI_CORE_SETTINGS",
+          "links": [
+            49
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "尺寸摘要",
+          "localized_name": "尺寸摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "④ 核心参数",
+      "properties": {
+        "Node name for S&R": "NAICoreSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "普通竖图 832×1216",
+        832,
+        1216,
+        23,
+        5.0,
+        "欧拉祖先采样",
+        "卡拉斯"
+      ]
+    },
+    {
+      "id": 61,
+      "type": "NAIAdvancedSettingsV2",
+      "pos": [
+        820,
+        3360
+      ],
+      "size": [
+        360,
+        400
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "cfg_rescale",
+          "localized_name": "cfg_rescale",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_rescale"
+          },
+          "link": null
+        },
+        {
+          "name": "cfg_delay",
+          "localized_name": "cfg_delay",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_delay"
+          },
+          "link": null
+        },
+        {
+          "name": "decrisper",
+          "localized_name": "decrisper",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "decrisper"
+          },
+          "link": null
+        },
+        {
+          "name": "smea_mode",
+          "localized_name": "smea_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "smea_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "dynamic_thresholding",
+          "localized_name": "dynamic_thresholding",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "dynamic_thresholding"
+          },
+          "link": null
+        },
+        {
+          "name": "add_quality_tags",
+          "localized_name": "add_quality_tags",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "add_quality_tags"
+          },
+          "link": null
+        },
+        {
+          "name": "uc_preset",
+          "localized_name": "uc_preset",
+          "type": "COMBO",
+          "widget": {
+            "name": "uc_preset"
+          },
+          "link": null
+        },
+        {
+          "name": "model_mode",
+          "localized_name": "model_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "model_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "normalize_vibes",
+          "localized_name": "normalize_vibes",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "normalize_vibes"
+          },
+          "link": null
+        },
+        {
+          "name": "image_format",
+          "localized_name": "image_format",
+          "type": "COMBO",
+          "widget": {
+            "name": "image_format"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "高级参数",
+          "localized_name": "高级参数",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "links": [
+            50
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "⑤ 高级参数",
+      "properties": {
+        "Node name for S&R": "NAIAdvancedSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0.0,
+        0.0,
+        false,
+        "关闭",
+        false,
+        true,
+        "自定义",
+        "普通",
+        true,
+        "png"
+      ]
+    },
+    {
+      "id": 62,
+      "type": "LoadImage",
+      "pos": [
+        40,
+        3430
+      ],
+      "size": [
+        330,
+        330
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        },
+        {
+          "name": "upload",
+          "type": "IMAGEUPLOAD",
+          "widget": {
+            "name": "upload"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            51
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            52
+          ],
+          "slot_index": 1
+        }
+      ],
+      "title": "⑥ 选择图片并绘制遮罩",
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "input.png",
+        "image"
+      ]
+    },
+    {
+      "id": 63,
+      "type": "NAIInpaintSamplerV2",
+      "pos": [
+        1320,
+        3110
+      ],
+      "size": [
+        410,
+        430
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "localized_name": "image",
+          "type": "IMAGE",
+          "link": 51
+        },
+        {
+          "name": "mask",
+          "localized_name": "mask",
+          "type": "MASK",
+          "link": 52
+        },
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 46
+        },
+        {
+          "name": "positive",
+          "localized_name": "positive",
+          "type": "NAI_POSITIVE_PROMPT",
+          "link": 47
+        },
+        {
+          "name": "negative",
+          "localized_name": "negative",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "link": 48
+        },
+        {
+          "name": "core_settings",
+          "localized_name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 49
+        },
+        {
+          "name": "advanced_settings",
+          "localized_name": "advanced_settings",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "link": 50
+        },
+        {
+          "name": "seed",
+          "localized_name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "name": "image_count",
+          "localized_name": "image_count",
+          "type": "INT",
+          "widget": {
+            "name": "image_count"
+          },
+          "link": null
+        },
+        {
+          "name": "max_anlas",
+          "localized_name": "max_anlas",
+          "type": "FLOAT",
+          "widget": {
+            "name": "max_anlas"
+          },
+          "link": null
+        },
+        {
+          "name": "strength",
+          "localized_name": "strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength"
+          },
+          "link": null
+        },
+        {
+          "name": "noise",
+          "localized_name": "noise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "noise"
+          },
+          "link": null
+        },
+        {
+          "name": "add_original_image",
+          "localized_name": "add_original_image",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "add_original_image"
+          },
+          "link": null
+        },
+        {
+          "name": "mask_expand",
+          "localized_name": "mask_expand",
+          "type": "INT",
+          "widget": {
+            "name": "mask_expand"
+          },
+          "link": null
+        },
+        {
+          "name": "mask_feather",
+          "localized_name": "mask_feather",
+          "type": "INT",
+          "widget": {
+            "name": "mask_feather"
+          },
+          "link": null
+        },
+        {
+          "name": "edge_protection",
+          "localized_name": "edge_protection",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "edge_protection"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像批次",
+          "localized_name": "图像批次",
+          "type": "IMAGE",
+          "links": [
+            53
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "实际Seed列表",
+          "localized_name": "实际Seed列表",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "费用与统计",
+          "localized_name": "费用与统计",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "title": "⑦ 局部重绘采样器",
+      "properties": {
+        "Node name for S&R": "NAIInpaintSamplerV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0,
+        1,
+        0.0,
+        1.0,
+        0.0,
+        true,
+        0,
+        20,
+        true
+      ]
+    },
+    {
+      "id": 64,
+      "type": "PreviewImage",
+      "pos": [
+        1780,
+        3130
+      ],
+      "size": [
+        330,
+        280
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 2,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 53
+        }
+      ],
+      "outputs": [],
+      "title": "⑧ 局部重绘结果（默认禁用，运行此区时启用）",
+      "properties": {
+        "Node name for S&R": "PreviewImage",
+        "scenario_workflow": true
+      },
+      "widgets_values": [],
+      "color": "#682d38",
+      "bgcolor": "#2b171b"
+    },
+    {
+      "id": 65,
+      "type": "MarkdownNote",
+      "pos": [
+        2740,
+        2960
+      ],
+      "size": [
+        740,
+        120
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "使用说明",
+      "properties": {
+        "text": "仅 V4.5。精准参考图片接在模型与文生图采样器之间，且不能与 Vibe 同时使用。",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "仅 V4.5。精准参考图片接在模型与文生图采样器之间，且不能与 Vibe 同时使用。"
+      ],
+      "color": "#49371f",
+      "bgcolor": "#21190f"
+    },
+    {
+      "id": 66,
+      "type": "NAIModelLoaderV2",
+      "pos": [
+        2740,
+        3130
+      ],
+      "size": [
+        350,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "localized_name": "model",
+          "type": "COMBO",
+          "widget": {
+            "name": "model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            54
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "积分与订阅",
+          "localized_name": "积分与订阅",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "① NAI 模型加载器",
+      "properties": {
+        "Node name for S&R": "NAIModelLoaderV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "V4.5 完整版"
+      ]
+    },
+    {
+      "id": 67,
+      "type": "NAIPositivePromptV2",
+      "pos": [
+        3130,
+        3000
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "正面提示词",
+          "localized_name": "正面提示词",
+          "type": "NAI_POSITIVE_PROMPT",
+          "links": [
+            57
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "② 正面提示词",
+      "properties": {
+        "Node name for S&R": "NAIPositivePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "1girl, solo, detailed eyes, cinematic lighting"
+      ]
+    },
+    {
+      "id": 68,
+      "type": "NAINegativePromptV2",
+      "pos": [
+        3130,
+        3240
+      ],
+      "size": [
+        350,
+        190
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "localized_name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "负面提示词",
+          "localized_name": "负面提示词",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "links": [
+            58
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "③ 负面提示词",
+      "properties": {
+        "Node name for S&R": "NAINegativePromptV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "bad anatomy, bad hands, extra fingers, text, watermark"
+      ]
+    },
+    {
+      "id": 69,
+      "type": "NAICoreSettingsV2",
+      "pos": [
+        3520,
+        2980
+      ],
+      "size": [
+        360,
+        340
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "resolution",
+          "localized_name": "resolution",
+          "type": "COMBO",
+          "widget": {
+            "name": "resolution"
+          },
+          "link": null
+        },
+        {
+          "name": "width",
+          "localized_name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "name": "height",
+          "localized_name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "name": "steps",
+          "localized_name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "name": "guidance",
+          "localized_name": "guidance",
+          "type": "FLOAT",
+          "widget": {
+            "name": "guidance"
+          },
+          "link": null
+        },
+        {
+          "name": "sampler",
+          "localized_name": "sampler",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler"
+          },
+          "link": null
+        },
+        {
+          "name": "noise_schedule",
+          "localized_name": "noise_schedule",
+          "type": "COMBO",
+          "widget": {
+            "name": "noise_schedule"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "核心参数",
+          "localized_name": "核心参数",
+          "type": "NAI_CORE_SETTINGS",
+          "links": [
+            59
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "尺寸摘要",
+          "localized_name": "尺寸摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "④ 核心参数",
+      "properties": {
+        "Node name for S&R": "NAICoreSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "普通竖图 832×1216",
+        832,
+        1216,
+        23,
+        5.0,
+        "欧拉祖先采样",
+        "卡拉斯"
+      ]
+    },
+    {
+      "id": 70,
+      "type": "NAIAdvancedSettingsV2",
+      "pos": [
+        3520,
+        3360
+      ],
+      "size": [
+        360,
+        400
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "cfg_rescale",
+          "localized_name": "cfg_rescale",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_rescale"
+          },
+          "link": null
+        },
+        {
+          "name": "cfg_delay",
+          "localized_name": "cfg_delay",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg_delay"
+          },
+          "link": null
+        },
+        {
+          "name": "decrisper",
+          "localized_name": "decrisper",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "decrisper"
+          },
+          "link": null
+        },
+        {
+          "name": "smea_mode",
+          "localized_name": "smea_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "smea_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "dynamic_thresholding",
+          "localized_name": "dynamic_thresholding",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "dynamic_thresholding"
+          },
+          "link": null
+        },
+        {
+          "name": "add_quality_tags",
+          "localized_name": "add_quality_tags",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "add_quality_tags"
+          },
+          "link": null
+        },
+        {
+          "name": "uc_preset",
+          "localized_name": "uc_preset",
+          "type": "COMBO",
+          "widget": {
+            "name": "uc_preset"
+          },
+          "link": null
+        },
+        {
+          "name": "model_mode",
+          "localized_name": "model_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "model_mode"
+          },
+          "link": null
+        },
+        {
+          "name": "normalize_vibes",
+          "localized_name": "normalize_vibes",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "normalize_vibes"
+          },
+          "link": null
+        },
+        {
+          "name": "image_format",
+          "localized_name": "image_format",
+          "type": "COMBO",
+          "widget": {
+            "name": "image_format"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "高级参数",
+          "localized_name": "高级参数",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "links": [
+            60
+          ],
+          "slot_index": 0
+        }
+      ],
+      "title": "⑤ 高级参数",
+      "properties": {
+        "Node name for S&R": "NAIAdvancedSettingsV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0.0,
+        0.0,
+        false,
+        "关闭",
+        false,
+        true,
+        "自定义",
+        "普通",
+        true,
+        "png"
+      ]
+    },
+    {
+      "id": 71,
+      "type": "LoadImage",
+      "pos": [
+        2740,
+        3430
+      ],
+      "size": [
+        330,
+        330
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        },
+        {
+          "name": "upload",
+          "type": "IMAGEUPLOAD",
+          "widget": {
+            "name": "upload"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            55
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "⑥ 选择精准参考图",
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "input.png",
+        "image"
+      ]
+    },
+    {
+      "id": 72,
+      "type": "NAIPreciseReferenceApplyV2",
+      "pos": [
+        3930,
+        3040
+      ],
+      "size": [
+        410,
+        280
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 54
+        },
+        {
+          "name": "image",
+          "localized_name": "image",
+          "type": "IMAGE",
+          "link": 55
+        },
+        {
+          "name": "reference_type",
+          "localized_name": "reference_type",
+          "type": "COMBO",
+          "widget": {
+            "name": "reference_type"
+          },
+          "link": null
+        },
+        {
+          "name": "strength",
+          "localized_name": "strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength"
+          },
+          "link": null
+        },
+        {
+          "name": "fidelity",
+          "localized_name": "fidelity",
+          "type": "FLOAT",
+          "widget": {
+            "name": "fidelity"
+          },
+          "link": null
+        },
+        {
+          "name": "enabled",
+          "localized_name": "enabled",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "enabled"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            56
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "参考摘要",
+          "localized_name": "参考摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "title": "⑦ 应用精准参考",
+      "properties": {
+        "Node name for S&R": "NAIPreciseReferenceApplyV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        "角色与风格",
+        1.0,
+        1.0,
+        true
+      ]
+    },
+    {
+      "id": 73,
+      "type": "NAITextToImageSamplerV2",
+      "pos": [
+        4390,
+        3130
+      ],
+      "size": [
+        390,
+        330
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "localized_name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 56
+        },
+        {
+          "name": "positive",
+          "localized_name": "positive",
+          "type": "NAI_POSITIVE_PROMPT",
+          "link": 57
+        },
+        {
+          "name": "negative",
+          "localized_name": "negative",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "link": 58
+        },
+        {
+          "name": "core_settings",
+          "localized_name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 59
+        },
+        {
+          "name": "advanced_settings",
+          "localized_name": "advanced_settings",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "link": 60
+        },
+        {
+          "name": "seed",
+          "localized_name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "name": "image_count",
+          "localized_name": "image_count",
+          "type": "INT",
+          "widget": {
+            "name": "image_count"
+          },
+          "link": null
+        },
+        {
+          "name": "max_anlas",
+          "localized_name": "max_anlas",
+          "type": "FLOAT",
+          "widget": {
+            "name": "max_anlas"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像批次",
+          "localized_name": "图像批次",
+          "type": "IMAGE",
+          "links": [
+            61
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "实际Seed列表",
+          "localized_name": "实际Seed列表",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "费用与统计",
+          "localized_name": "费用与统计",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "title": "⑧ 精准参考文生图",
+      "properties": {
+        "Node name for S&R": "NAITextToImageSamplerV2",
+        "scenario_workflow": true
+      },
+      "widgets_values": [
+        0,
+        1,
+        0.0
+      ]
+    },
+    {
+      "id": 74,
+      "type": "PreviewImage",
+      "pos": [
+        4830,
+        3130
+      ],
+      "size": [
+        330,
+        280
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 2,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 61
+        }
+      ],
+      "outputs": [],
+      "title": "⑨ 精准参考结果（默认禁用，运行此区时启用）",
+      "properties": {
+        "Node name for S&R": "PreviewImage",
+        "scenario_workflow": true
+      },
+      "widgets_values": [],
+      "color": "#682d38",
+      "bgcolor": "#2b171b"
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      7,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      2,
+      3,
+      0,
+      7,
+      1,
+      "NAI_POSITIVE_PROMPT"
+    ],
+    [
+      3,
+      4,
+      0,
+      7,
+      2,
+      "NAI_NEGATIVE_PROMPT"
+    ],
+    [
+      4,
+      5,
+      0,
+      7,
+      3,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      5,
+      6,
+      0,
+      7,
+      4,
+      "NAI_ADVANCED_SETTINGS"
+    ],
+    [
+      6,
+      7,
+      0,
+      8,
+      0,
+      "IMAGE"
+    ],
+    [
+      7,
+      10,
+      0,
+      16,
+      1,
+      "NAI_PIPE"
+    ],
+    [
+      8,
+      11,
+      0,
+      16,
+      2,
+      "NAI_POSITIVE_PROMPT"
+    ],
+    [
+      9,
+      12,
+      0,
+      16,
+      3,
+      "NAI_NEGATIVE_PROMPT"
+    ],
+    [
+      10,
+      13,
+      0,
+      16,
+      4,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      11,
+      14,
+      0,
+      16,
+      5,
+      "NAI_ADVANCED_SETTINGS"
+    ],
+    [
+      12,
+      15,
+      0,
+      16,
+      0,
+      "IMAGE"
+    ],
+    [
+      13,
+      16,
+      0,
+      17,
+      0,
+      "IMAGE"
+    ],
+    [
+      14,
+      19,
+      0,
+      24,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      15,
+      24,
+      0,
+      25,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      16,
+      20,
+      0,
+      25,
+      1,
+      "NAI_POSITIVE_PROMPT"
+    ],
+    [
+      17,
+      21,
+      0,
+      25,
+      2,
+      "NAI_NEGATIVE_PROMPT"
+    ],
+    [
+      18,
+      22,
+      0,
+      25,
+      3,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      19,
+      23,
+      0,
+      25,
+      4,
+      "NAI_ADVANCED_SETTINGS"
+    ],
+    [
+      20,
+      25,
+      0,
+      26,
+      0,
+      "IMAGE"
+    ],
+    [
+      21,
+      28,
+      0,
+      33,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      22,
+      31,
+      0,
+      33,
+      1,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      23,
+      33,
+      0,
+      34,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      24,
+      29,
+      0,
+      34,
+      1,
+      "NAI_POSITIVE_PROMPT"
+    ],
+    [
+      25,
+      30,
+      0,
+      34,
+      2,
+      "NAI_NEGATIVE_PROMPT"
+    ],
+    [
+      26,
+      31,
+      0,
+      34,
+      3,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      27,
+      32,
+      0,
+      34,
+      4,
+      "NAI_ADVANCED_SETTINGS"
+    ],
+    [
+      28,
+      34,
+      0,
+      35,
+      0,
+      "IMAGE"
+    ],
+    [
+      29,
+      37,
+      0,
+      43,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      30,
+      43,
+      0,
+      44,
+      1,
+      "NAI_PIPE"
+    ],
+    [
+      31,
+      38,
+      0,
+      44,
+      2,
+      "NAI_POSITIVE_PROMPT"
+    ],
+    [
+      32,
+      39,
+      0,
+      44,
+      3,
+      "NAI_NEGATIVE_PROMPT"
+    ],
+    [
+      33,
+      40,
+      0,
+      44,
+      4,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      34,
+      41,
+      0,
+      44,
+      5,
+      "NAI_ADVANCED_SETTINGS"
+    ],
+    [
+      35,
+      42,
+      0,
+      44,
+      0,
+      "IMAGE"
+    ],
+    [
+      36,
+      44,
+      0,
+      45,
+      0,
+      "IMAGE"
+    ],
+    [
+      37,
+      47,
+      0,
+      53,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      38,
+      50,
+      0,
+      53,
+      1,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      39,
+      53,
+      0,
+      54,
+      1,
+      "NAI_PIPE"
+    ],
+    [
+      40,
+      48,
+      0,
+      54,
+      2,
+      "NAI_POSITIVE_PROMPT"
+    ],
+    [
+      41,
+      49,
+      0,
+      54,
+      3,
+      "NAI_NEGATIVE_PROMPT"
+    ],
+    [
+      42,
+      50,
+      0,
+      54,
+      4,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      43,
+      51,
+      0,
+      54,
+      5,
+      "NAI_ADVANCED_SETTINGS"
+    ],
+    [
+      44,
+      52,
+      0,
+      54,
+      0,
+      "IMAGE"
+    ],
+    [
+      45,
+      54,
+      0,
+      55,
+      0,
+      "IMAGE"
+    ],
+    [
+      46,
+      57,
+      0,
+      63,
+      2,
+      "NAI_PIPE"
+    ],
+    [
+      47,
+      58,
+      0,
+      63,
+      3,
+      "NAI_POSITIVE_PROMPT"
+    ],
+    [
+      48,
+      59,
+      0,
+      63,
+      4,
+      "NAI_NEGATIVE_PROMPT"
+    ],
+    [
+      49,
+      60,
+      0,
+      63,
+      5,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      50,
+      61,
+      0,
+      63,
+      6,
+      "NAI_ADVANCED_SETTINGS"
+    ],
+    [
+      51,
+      62,
+      0,
+      63,
+      0,
+      "IMAGE"
+    ],
+    [
+      52,
+      62,
+      1,
+      63,
+      1,
+      "MASK"
+    ],
+    [
+      53,
+      63,
+      0,
+      64,
+      0,
+      "IMAGE"
+    ],
+    [
+      54,
+      66,
+      0,
+      72,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      55,
+      71,
+      0,
+      72,
+      1,
+      "IMAGE"
+    ],
+    [
+      56,
+      72,
+      0,
+      73,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      57,
+      67,
+      0,
+      73,
+      1,
+      "NAI_POSITIVE_PROMPT"
+    ],
+    [
+      58,
+      68,
+      0,
+      73,
+      2,
+      "NAI_NEGATIVE_PROMPT"
+    ],
+    [
+      59,
+      69,
+      0,
+      73,
+      3,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      60,
+      70,
+      0,
+      73,
+      4,
+      "NAI_ADVANCED_SETTINGS"
+    ],
+    [
+      61,
+      73,
+      0,
+      74,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "01_基础文生图",
+      "bounding": [
+        0,
+        0,
+        2550,
+        900
+      ],
+      "color": "#4f6f8f",
+      "font_size": 26,
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "02_基础图生图",
+      "bounding": [
+        2700,
+        0,
+        2550,
+        900
+      ],
+      "color": "#4d7b64",
+      "font_size": 26,
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "03_风格参考文生图",
+      "bounding": [
+        0,
+        980,
+        2550,
+        900
+      ],
+      "color": "#755486",
+      "font_size": 26,
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "04_角色分区文生图",
+      "bounding": [
+        2700,
+        980,
+        2550,
+        900
+      ],
+      "color": "#777142",
+      "font_size": 26,
+      "flags": {}
+    },
+    {
+      "id": 5,
+      "title": "05_风格参考图生图",
+      "bounding": [
+        0,
+        1960,
+        2550,
+        900
+      ],
+      "color": "#4f6f8f",
+      "font_size": 26,
+      "flags": {}
+    },
+    {
+      "id": 6,
+      "title": "06_角色分区图生图",
+      "bounding": [
+        2700,
+        1960,
+        2550,
+        900
+      ],
+      "color": "#4d7b64",
+      "font_size": 26,
+      "flags": {}
+    },
+    {
+      "id": 7,
+      "title": "07_局部重绘",
+      "bounding": [
+        0,
+        2940,
+        2550,
+        900
+      ],
+      "color": "#755486",
+      "font_size": 26,
+      "flags": {}
+    },
+    {
+      "id": 8,
+      "title": "08_精准参考文生图",
+      "bounding": [
+        2700,
+        2940,
+        2550,
+        900
+      ],
+      "color": "#777142",
+      "font_size": 26,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.55,
+      "offset": [
+        70,
+        70
+      ]
+    },
+    "workflowInfo": {
+      "name": "NovelAI 按场景分类总工作流",
+      "description": "八种生成场景完全独立；只启用准备运行的那个红色预览节点。"
+    },
+    "frontendVersion": "1.45.20"
+  },
+  "version": 0.4
+}

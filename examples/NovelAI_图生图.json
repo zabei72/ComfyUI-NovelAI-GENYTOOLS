@@ -1,0 +1,401 @@
+{
+  "last_node_id": 9,
+  "last_link_id": 10,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "NAIModelLoaderV2",
+      "pos": [
+        40,
+        60
+      ],
+      "size": [
+        310,
+        150
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            9
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "积分与订阅",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIModelLoaderV2"
+      },
+      "widgets_values": [
+        "V4.5 完整版"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "NAIPositivePromptV2",
+      "pos": [
+        40,
+        260
+      ],
+      "size": [
+        340,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "正面提示词",
+          "type": "NAI_POSITIVE_PROMPT",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIPositivePromptV2"
+      },
+      "widgets_values": [
+        "2girls, outdoors, detailed background, masterpiece"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "NAINegativePromptV2",
+      "pos": [
+        40,
+        490
+      ],
+      "size": [
+        340,
+        150
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "负面提示词",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "links": [
+            4
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAINegativePromptV2"
+      },
+      "widgets_values": [
+        "bad anatomy, bad hands"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "NAICoreSettingsV2",
+      "pos": [
+        430,
+        40
+      ],
+      "size": [
+        330,
+        300
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "核心参数",
+          "type": "NAI_CORE_SETTINGS",
+          "links": [
+            5
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "尺寸摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAICoreSettingsV2"
+      },
+      "widgets_values": [
+        "普通竖图 832×1216",
+        832,
+        1216,
+        23,
+        5.0,
+        "欧拉祖先采样",
+        "卡拉斯"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "NAIAdvancedSettingsV2",
+      "pos": [
+        430,
+        390
+      ],
+      "size": [
+        330,
+        350
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "高级参数",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "links": [
+            6
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIAdvancedSettingsV2"
+      },
+      "widgets_values": [
+        0.0,
+        0.0,
+        false,
+        "关闭",
+        false,
+        true,
+        "自定义",
+        "普通",
+        true,
+        "png"
+      ]
+    },
+    {
+      "id": 7,
+      "type": "NAIImageToImageSamplerV2",
+      "pos": [
+        1300,
+        130
+      ],
+      "size": [
+        380,
+        410
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 10
+        },
+        {
+          "name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 9
+        },
+        {
+          "name": "positive",
+          "type": "NAI_POSITIVE_PROMPT",
+          "link": 3
+        },
+        {
+          "name": "negative",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "link": 4
+        },
+        {
+          "name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 5
+        },
+        {
+          "name": "advanced_settings",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像批次",
+          "type": "IMAGE",
+          "links": [
+            8
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "实际Seed列表",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "费用与统计",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIImageToImageSamplerV2"
+      },
+      "widgets_values": [
+        0,
+        1,
+        0.0,
+        0.7,
+        0.0,
+        "保持输入尺寸"
+      ]
+    },
+    {
+      "id": 8,
+      "type": "PreviewImage",
+      "pos": [
+        1740,
+        150
+      ],
+      "size": [
+        420,
+        480
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 8
+        }
+      ],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": []
+    },
+    {
+      "id": 9,
+      "type": "LoadImage",
+      "pos": [
+        820,
+        420
+      ],
+      "size": [
+        320,
+        300
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            10
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "input.png",
+        "image"
+      ]
+    }
+  ],
+  "links": [
+    [
+      3,
+      2,
+      0,
+      7,
+      2,
+      "NAI_POSITIVE_PROMPT"
+    ],
+    [
+      4,
+      3,
+      0,
+      7,
+      3,
+      "NAI_NEGATIVE_PROMPT"
+    ],
+    [
+      5,
+      4,
+      0,
+      7,
+      4,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      6,
+      5,
+      0,
+      7,
+      5,
+      "NAI_ADVANCED_SETTINGS"
+    ],
+    [
+      8,
+      7,
+      0,
+      8,
+      0,
+      "IMAGE"
+    ],
+    [
+      9,
+      1,
+      0,
+      7,
+      1,
+      "NAI_PIPE"
+    ],
+    [
+      10,
+      9,
+      0,
+      7,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "workflowInfo": {
+      "name": "NovelAI 模块化图生图示例"
+    }
+  },
+  "version": 0.4
+}

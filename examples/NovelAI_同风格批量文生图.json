@@ -1,0 +1,546 @@
+{
+  "id": "novelai-genytools-2.7-同风格批量文生图",
+  "revision": 0,
+  "last_node_id": 9,
+  "last_link_id": 7,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "NAIModelLoaderV2",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        310,
+        150
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "积分与订阅",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIModelLoaderV2"
+      },
+      "widgets_values": [
+        "V4.5 完整版"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "NAIPositivePromptV2",
+      "pos": [
+        40,
+        280
+      ],
+      "size": [
+        340,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "正面提示词",
+          "type": "NAI_POSITIVE_PROMPT",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIPositivePromptV2"
+      },
+      "widgets_values": [
+        "consistent anime style, cinematic lighting, detailed background"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "NAINegativePromptV2",
+      "pos": [
+        40,
+        520
+      ],
+      "size": [
+        340,
+        150
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "负面提示词",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAINegativePromptV2"
+      },
+      "widgets_values": [
+        "bad anatomy, bad hands, text, watermark"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "NAICoreSettingsV2",
+      "pos": [
+        430,
+        40
+      ],
+      "size": [
+        330,
+        300
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "核心参数",
+          "type": "NAI_CORE_SETTINGS",
+          "links": [
+            4
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "尺寸摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAICoreSettingsV2"
+      },
+      "widgets_values": [
+        "普通竖图 832×1216",
+        832,
+        1216,
+        23,
+        5.0,
+        "欧拉祖先采样",
+        "卡拉斯"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "NAIAdvancedSettingsV2",
+      "pos": [
+        430,
+        390
+      ],
+      "size": [
+        330,
+        350
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "高级参数",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "links": [
+            5
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIAdvancedSettingsV2"
+      },
+      "widgets_values": [
+        0.0,
+        0.0,
+        false,
+        "关闭",
+        false,
+        true,
+        "自定义",
+        "普通",
+        true,
+        "png"
+      ]
+    },
+    {
+      "id": 6,
+      "type": "NAIBatchPromptTasksV2",
+      "pos": [
+        820,
+        40
+      ],
+      "size": [
+        460,
+        500
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "base_positive",
+          "type": "NAI_POSITIVE_PROMPT",
+          "link": 1
+        },
+        {
+          "name": "base_negative",
+          "type": "NAI_NEGATIVE_PROMPT",
+          "link": 2
+        },
+        {
+          "name": "task_lines",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "task_lines"
+          }
+        },
+        {
+          "name": "positive_template",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "positive_template"
+          }
+        },
+        {
+          "name": "negative_lines",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "negative_lines"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "批量任务",
+          "type": "NAI_BATCH_TASKS",
+          "links": [
+            6
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "任务数量",
+          "type": "INT",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "任务摘要",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIBatchPromptTasksV2"
+      },
+      "widgets_values": [
+        "红发角色::1girl, red hair, standing in a city\n蓝发角色::1girl, blue hair, standing by the sea\n白发角色::1girl, white hair, standing in a forest",
+        "{base}, {item}",
+        ""
+      ],
+      "title": "逐行替换提示词｜名称::提示词"
+    },
+    {
+      "id": 7,
+      "type": "NAIBatchTextToImageTaskV2",
+      "pos": [
+        1340,
+        40
+      ],
+      "size": [
+        450,
+        520
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "nai_pipe",
+          "type": "NAI_PIPE",
+          "link": 3
+        },
+        {
+          "name": "core_settings",
+          "type": "NAI_CORE_SETTINGS",
+          "link": 4
+        },
+        {
+          "name": "advanced_settings",
+          "type": "NAI_ADVANCED_SETTINGS",
+          "link": 5
+        },
+        {
+          "name": "batch_tasks",
+          "type": "NAI_BATCH_TASKS",
+          "link": 6
+        },
+        {
+          "name": "start_seed",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "start_seed"
+          }
+        },
+        {
+          "name": "seed_mode",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "seed_mode"
+          }
+        },
+        {
+          "name": "start_task",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "start_task"
+          }
+        },
+        {
+          "name": "max_tasks",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "max_tasks"
+          }
+        },
+        {
+          "name": "max_total_anlas",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "max_total_anlas"
+          }
+        },
+        {
+          "name": "request_delay",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "request_delay"
+          }
+        },
+        {
+          "name": "use_cache",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "use_cache"
+          }
+        },
+        {
+          "name": "cache_max_gb",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "cache_max_gb"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像批次",
+          "type": "IMAGE",
+          "links": [
+            7
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "实际Seed列表",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "任务报告JSON",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        },
+        {
+          "name": "费用与统计",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 3
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIBatchTextToImageTaskV2"
+      },
+      "widgets_values": [
+        123456,
+        "根据任务文本稳定派生",
+        1,
+        0,
+        0.0,
+        0.5,
+        true,
+        10
+      ],
+      "title": "严格串行｜每次只请求1张｜支持续跑"
+    },
+    {
+      "id": 8,
+      "type": "PreviewImage",
+      "pos": [
+        1850,
+        40
+      ],
+      "size": [
+        430,
+        560
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 7
+        }
+      ],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": []
+    },
+    {
+      "id": 9,
+      "type": "MarkdownNote",
+      "pos": [
+        820,
+        620
+      ],
+      "size": [
+        1470,
+        430
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "批量任务说明",
+      "properties": {
+        "text": "# 同风格批量文生图\n\n1. 基础正面提示词放固定画风、镜头和质量要求。\n2. “任务提示词”每行替换一个主体或场景，格式可以是 `名称::提示词`。\n3. 执行器始终把 `n_samples` 设为 1，按照列表串行请求，不使用NAI单次多图。\n4. `start_task` 和 `max_tasks` 可把大任务拆段；缓存开启后，重跑只补缺失项目。\n5. 建议填写“任务总Anlas上限”。价格接口失败且设置了上限时，任务会在生图前停止。\n6. 需要固定Vibe、角色或精准参考时，把相应节点串在模型加载器与批量执行器之间。\n"
+      },
+      "widgets_values": [
+        "# 同风格批量文生图\n\n1. 基础正面提示词放固定画风、镜头和质量要求。\n2. “任务提示词”每行替换一个主体或场景，格式可以是 `名称::提示词`。\n3. 执行器始终把 `n_samples` 设为 1，按照列表串行请求，不使用NAI单次多图。\n4. `start_task` 和 `max_tasks` 可把大任务拆段；缓存开启后，重跑只补缺失项目。\n5. 建议填写“任务总Anlas上限”。价格接口失败且设置了上限时，任务会在生图前停止。\n6. 需要固定Vibe、角色或精准参考时，把相应节点串在模型加载器与批量执行器之间。\n"
+      ],
+      "color": "#4a3b24",
+      "bgcolor": "#211b12"
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      6,
+      0,
+      "NAI_POSITIVE_PROMPT"
+    ],
+    [
+      2,
+      3,
+      0,
+      6,
+      1,
+      "NAI_NEGATIVE_PROMPT"
+    ],
+    [
+      3,
+      1,
+      0,
+      7,
+      0,
+      "NAI_PIPE"
+    ],
+    [
+      4,
+      4,
+      0,
+      7,
+      1,
+      "NAI_CORE_SETTINGS"
+    ],
+    [
+      5,
+      5,
+      0,
+      7,
+      2,
+      "NAI_ADVANCED_SETTINGS"
+    ],
+    [
+      6,
+      6,
+      0,
+      7,
+      3,
+      "NAI_BATCH_TASKS"
+    ],
+    [
+      7,
+      7,
+      0,
+      8,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.75,
+      "offset": [
+        80,
+        80
+      ]
+    },
+    "workflowInfo": {
+      "name": "NovelAI GENYTOOLS 同风格批量文生图示例",
+      "description": "逐行替换提示词，每次只请求一张，支持分段、费用上限、缓存与中断续跑。"
+    },
+    "frontendVersion": "1.45.20"
+  },
+  "version": 0.4
+}
