@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Tuple
 
 import numpy as np
 import torch
+from PIL import Image
 
 from .cache import TileCache
 from .nai_client import (
@@ -68,6 +69,19 @@ def _progress(total: int):
         return ProgressBar(total)
     except Exception:
         return _NullProgress()
+
+
+def _update_tile_progress(progress, completed: int, total: int, image: np.ndarray) -> None:
+    """Update Tile-only progress and attach only the tile that just finished."""
+    preview = Image.fromarray(
+        np.clip(np.rint(image[..., :3] * 255.0), 0, 255).astype(np.uint8),
+        mode="RGB",
+    )
+    update_absolute = getattr(progress, "update_absolute", None)
+    if callable(update_absolute):
+        update_absolute(completed, total, ("JPEG", preview, 768))
+    else:
+        progress.update(1)
 
 
 def _check_interrupted() -> None:
@@ -169,7 +183,7 @@ def _process_tiles(
     results: List[np.ndarray] = []
     api_calls = 0
     cache_hits = 0
-    for spec, tile in zip(plan.specs, plan.tiles):
+    for completed, (spec, tile) in enumerate(zip(plan.specs, plan.tiles), start=1):
         _check_interrupted()
         tile_seed = derive_seed(seed, spec.x, spec.y, "base")
         payload = build_payload(
@@ -192,7 +206,7 @@ def _process_tiles(
             if use_cache:
                 cache.put(key, result)
         results.append(result)
-        progress.update(1)
+        _update_tile_progress(progress, completed, len(plan.specs), result)
     return ProcessedTiles(plan, results, api_calls, cache_hits)
 
 
@@ -226,7 +240,7 @@ def _seam_fix(
     weight_sum = np.zeros((canvas_h, canvas_w, 1), dtype=np.float32)
     api_calls = 0
     cache_hits = 0
-    for orientation, seam_coordinate, spec in patches:
+    for completed, (orientation, seam_coordinate, spec) in enumerate(patches, start=1):
         _check_interrupted()
         tile = extract_tile(image, spec)
         tile_seed = derive_seed(seed, spec.x, spec.y, f"seam-{orientation}-{seam_coordinate}")
@@ -253,7 +267,8 @@ def _seam_fix(
             result[:valid_h, :valid_w] * mask
         )
         weight_sum[spec.y : spec.y + valid_h, spec.x : spec.x + valid_w] += mask
-        progress.update(1)
+        _update_tile_progress(progress, completed, len(patches), result)
+
     valid = weight_sum > 1e-8
     correction = np.where(valid, color_sum / np.maximum(weight_sum, 1e-8), image)
     alpha = np.clip(weight_sum, 0.0, 1.0)
@@ -424,4 +439,3 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "NAISeamFix": "NovelAI 二次接缝修复",
     "NAITiledRefineAllInOne": "NovelAI 一键分块放大",
 }
-
