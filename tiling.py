@@ -61,17 +61,16 @@ def round_to_multiple(value: int, multiple: int = 64) -> int:
 
 
 def compute_positions(length: int, tile: int, overlap: int) -> List[int]:
+    """Evenly distribute the minimum tile count while preserving the requested overlap."""
     if length <= 0 or tile <= 0:
         raise ValueError("画布和图块尺寸必须大于 0。")
     if length <= tile:
         return [0]
     overlap = max(0, min(int(overlap), tile - 1))
-    stride = tile - overlap
+    max_stride = tile - overlap
     last = length - tile
-    positions = list(range(0, last + 1, stride))
-    if not positions or positions[-1] != last:
-        positions.append(last)
-    return sorted(set(positions))
+    interval_count = max(1, (last + max_stride - 1) // max_stride)
+    return [int(round(index * last / interval_count)) for index in range(interval_count + 1)]
 
 
 def extract_tile(canvas: np.ndarray, spec: TileSpec) -> np.ndarray:
