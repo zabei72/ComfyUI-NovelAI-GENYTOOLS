@@ -52,6 +52,14 @@ class ProgressRecorder:
         self.updates += amount
 
 
+class PreviewProgressRecorder:
+    def __init__(self):
+        self.events = []
+
+    def update_absolute(self, value, total=None, preview=None):
+        self.events.append((value, total, preview))
+
+
 class ClassicTiledCompatibilityTests(unittest.TestCase):
     def test_old_node_ids_are_registered_alongside_modular_nodes(self):
         for node_id in (
@@ -70,6 +78,26 @@ class ClassicTiledCompatibilityTests(unittest.TestCase):
         )
         self.assertEqual(result.shape, canvas.shape)
         self.assertLess(float(np.max(np.abs(result - canvas))), 1e-5)
+
+    def test_classic_refine_emits_the_current_tile_preview(self):
+        source = gradient(64, 64)
+        plan = tiling.create_tile_plan(source, gradient(128, 128), 64, 64, 16, 16, 8)
+        progress = PreviewProgressRecorder()
+        with patch.object(nodes, "TileCache", MemoryCache), \
+             patch.object(nodes, "_progress", return_value=progress), \
+             patch.object(nodes.NovelAIClient, "img2img", autospec=True,
+                          side_effect=lambda _self, tile, _payload: tile):
+            nodes._process_tiles(
+                plan, "1girl", "lowres", "V4.5 完整版", 0.2, 0.0, 8, 5.0,
+                "欧拉祖先采样", "卡拉斯", True, 123, False, 1,
+            )
+        self.assertEqual(len(progress.events), len(plan.specs))
+        for index, (value, total, preview) in enumerate(progress.events, start=1):
+            self.assertEqual((value, total), (index, len(plan.specs)))
+            self.assertEqual(preview[0], "JPEG")
+            self.assertEqual(preview[1].mode, "RGB")
+            self.assertEqual(preview[1].size, (64, 64))
+            self.assertEqual(preview[2], 768)
 
     def test_reflect_padding_and_seam_mask(self):
         source = gradient(128, 128)
@@ -108,7 +136,7 @@ class ClassicTiledCompatibilityTests(unittest.TestCase):
 
     def test_modular_tiled_progress_and_reference_hash_in_cache_key(self):
         source = torch.from_numpy(gradient(64, 64)).unsqueeze(0)
-        progress = ProgressRecorder()
+        progress = PreviewProgressRecorder()
         MemoryCache.metadata = []
         core = {
             "width": 64, "height": 64, "steps": 8, "scale": 5.0,
@@ -137,7 +165,9 @@ class ClassicTiledCompatibilityTests(unittest.TestCase):
                 core, advanced, 64, 64, 0, 0, 0, 0.2, 0.0, 1, 0.65, False, 1,
             )
         self.assertEqual(tuple(output.shape), (1, 64, 64, 3))
-        self.assertEqual(progress.updates, 1)
+        self.assertEqual(len(progress.events), 1)
+        self.assertEqual(progress.events[0][0:2], (1, 1))
+        self.assertEqual(progress.events[0][2][0], "JPEG")
         hashes = MemoryCache.metadata[0]["attachment_hashes"]
         self.assertIn("director_reference_0", hashes)
         self.assertNotIn("image", hashes)
