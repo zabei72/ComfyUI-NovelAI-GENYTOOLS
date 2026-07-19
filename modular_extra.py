@@ -32,7 +32,7 @@ from .modular_nodes import (
 )
 from .nai_client import image_to_png, suppress_chroma_speckles
 from .image_saver import read_nai_metadata
-from .nodes import _check_interrupted, _progress, derive_seed
+from .nodes import _check_interrupted, _progress, _update_tile_progress, derive_seed
 from .tiling import ProcessedTiles, create_tile_plan, merge_processed
 
 
@@ -142,7 +142,7 @@ class NAIModularTiledRefine:
         cache = TileCache(max_bytes=int(cache_max_gb) * 1024 ** 3)
         progress = _progress(len(plan.specs))
         client, results, calls, hits = _client(), [], 0, 0
-        for spec, tile in zip(plan.specs, plan.tiles):
+        for completed, (spec, tile) in enumerate(zip(plan.specs, plan.tiles), start=1):
             _check_interrupted()
             core = deepcopy(core_settings)
             core["width"], core["height"] = spec.width, spec.height
@@ -174,7 +174,7 @@ class NAIModularTiledRefine:
             else:
                 hits += 1
             results.append(value)
-            progress.update(1)
+            _update_tile_progress(progress, completed, len(plan.specs), value)
         merged = merge_processed(ProcessedTiles(plan, results, calls, hits))
         return _images_tensor([merged]), f"图块 {len(results)}｜API {calls}｜缓存 {hits}｜彩色噪点抑制 {chroma_cleanup:.2f}"
 
@@ -217,4 +217,3 @@ DIRECTOR_AND_TOOL_NODES = {
     "NAIOfficialUpscaleV2": NAIOfficialUpscale,
     "NAITagSuggestionsV2": NAITagSuggestions,
 }
-
