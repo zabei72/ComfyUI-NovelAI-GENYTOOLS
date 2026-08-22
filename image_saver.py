@@ -266,8 +266,9 @@ class NAIImageSaver:
         ui_images = []
         saved = []
         for index, (array, seed) in enumerate(zip(batch, seeds)):
-            rgb = np.uint8(np.clip(array[..., :3], 0.0, 1.0) * 255.0 + 0.5)
-            pil_image = Image.fromarray(rgb, mode="RGB")
+            channels = 4 if array.shape[-1] >= 4 else 3
+            encoded = np.uint8(np.clip(array[..., :channels], 0.0, 1.0) * 255.0 + 0.5)
+            pil_image = Image.fromarray(encoded, mode="RGBA" if channels == 4 else "RGB")
             metadata = build_nai_metadata(
                 nai_pipe, positive, negative, core_settings, advanced_settings,
                 seed, request_kind, strength, noise,

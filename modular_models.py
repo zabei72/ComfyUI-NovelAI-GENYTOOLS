@@ -4,6 +4,8 @@ from copy import deepcopy
 
 
 MODELS = {
+    "V5 精选版": "nai-diffusion-5-curated",
+    "V5 完整版": "nai-diffusion-5-full",
     "V4.5 完整版": "nai-diffusion-4-5-full",
     "V4.5 精选版": "nai-diffusion-4-5-curated",
     "V4 完整版": "nai-diffusion-4-full",
@@ -13,8 +15,10 @@ MODELS = {
 }
 
 MODEL_LABELS = {value: key for key, value in MODELS.items()}
+V5_MODELS = {MODELS["V5 精选版"], MODELS["V5 完整版"]}
 V45_MODELS = {MODELS["V4.5 完整版"], MODELS["V4.5 精选版"]}
 V4_MODELS = V45_MODELS | {MODELS["V4 完整版"], MODELS["V4 精选版"]}
+CHARACTER_MODELS = V5_MODELS | V4_MODELS
 V3_MODELS = {MODELS["动漫 V3"], MODELS["兽人 V3"]}
 
 SAMPLERS = {
@@ -49,6 +53,22 @@ RESOLUTIONS = {
 UC_PRESETS = {
     "自定义": "",
     "轻度": "lowres, blurry, jpeg artifacts, worst quality, bad quality, very displeasing",
+    "V5 轻度": (
+        "lowres, bad hands, bad anatomy, artistic error, sepia, white haze, worst quality, "
+        "very displeasing, jpeg artifacts, 0::ai-generated::"
+    ),
+    "V5 人物重点": (
+        "lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, "
+        "jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, "
+        "screentone, multiple views, logo, too many watermarks, negative space, blank page, "
+        "@_@, mismatched pupils, glowing eyes, bad anatomy"
+    ),
+    "V5 兽人重点": (
+        "{worst quality}, distracting watermark, unfinished, bad quality, {widescreen}, "
+        "upscale, {sequence}, {{grandfathered content}}, blurred foreground, chromatic "
+        "aberration, sketch, everyone, [sketch background], simple, [flat colors], "
+        "ych (character), outline, multiple scenes, [[horror (theme)]], comic"
+    ),
     "重度": (
         "lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, "
         "jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, "
@@ -73,14 +93,19 @@ def model_label(value: str) -> str:
 def capabilities(model: str) -> dict:
     model = resolve_model(model).replace("-inpainting", "")
     return {
-        "v4": model in V4_MODELS,
+        "v4": model in CHARACTER_MODELS,
+        "v5": model in V5_MODELS,
         "v45": model in V45_MODELS,
-        "characters": model in V4_MODELS,
+        "characters": model in CHARACTER_MODELS,
         "vibes": model in V4_MODELS or model in V3_MODELS,
         "precise": model in V45_MODELS,
         "smea": model in V3_MODELS,
         "dynamic_thresholding": model in V3_MODELS,
         "prompt_mixing": model in V3_MODELS,
+        "max_characters": 32 if model in V5_MODELS else (6 if model in V4_MODELS else 0),
+        "freeform_character_position": model in V5_MODELS,
+        "transparency": model in V5_MODELS,
+        "max_enhance": model in V5_MODELS,
     }
 
 
@@ -97,7 +122,7 @@ def new_pipe(model: str) -> dict:
 def clone_pipe(pipe: dict) -> dict:
     result = deepcopy(pipe or {})
     result.setdefault("schema", 2)
-    result.setdefault("model", MODELS["V4.5 完整版"])
+    result.setdefault("model", MODELS["V5 精选版"])
     result.setdefault("vibes", [])
     result.setdefault("precise_references", [])
     result.setdefault("characters", [])
@@ -124,7 +149,8 @@ def core_settings(resolution: str, width: int, height: int, steps: int, guidance
 def advanced_settings(cfg_rescale: float, cfg_delay: float, decrisper: bool,
                       smea_mode: str, dynamic_thresholding: bool, add_quality_tags: bool,
                       uc_preset: str, model_mode: str, normalize_vibes: bool,
-                      image_format: str) -> dict:
+                      image_format: str, quality_preset: str = "标准",
+                      transparent_background: bool = False) -> dict:
     return {
         "cfg_rescale": float(cfg_rescale),
         "skip_cfg_above_sigma": float(cfg_delay) if cfg_delay > 0 else None,
@@ -134,6 +160,8 @@ def advanced_settings(cfg_rescale: float, cfg_delay: float, decrisper: bool,
         "auto_smea": smea_mode == "自动 SMEA",
         "dynamic_thresholding": bool(dynamic_thresholding),
         "quality": bool(add_quality_tags),
+        "quality_preset": quality_preset,
+        "transparent_background": bool(transparent_background),
         "uc_preset": uc_preset,
         "uc_text": UC_PRESETS.get(uc_preset, ""),
         "model_mode": MODEL_MODES.get(model_mode, model_mode),
@@ -150,8 +178,10 @@ def validate_configuration(pipe: dict, core: dict, advanced: dict, action: str) 
     precise = [item for item in pipe.get("precise_references", []) if item.get("enabled", True)]
     if characters and not caps["characters"]:
         raise ValueError("所选模型不支持角色分区；请使用 V4 或 V4.5。")
-    if len(characters) > 6:
-        raise ValueError("角色分区最多允许 6 个角色。")
+    if len(characters) > caps["max_characters"]:
+        raise ValueError(f"所选模型的角色分区最多允许 {caps['max_characters']} 个角色。")
+    if action == "infill" and model == MODELS["V5 精选版"] and len(characters) > 6:
+        raise ValueError("V5 精选版局部重绘暂由 V4.5 精选版处理，最多支持 6 个角色。")
     if len(vibes) > 16:
         raise ValueError("Vibe 最多允许 16 个。")
     for vibe in vibes:
@@ -163,12 +193,16 @@ def validate_configuration(pipe: dict, core: dict, advanced: dict, action: str) 
             raise ValueError("Vibe 强度必须在 -1 到 1 之间。")
     if precise and not caps["precise"]:
         raise ValueError("精准参考仅支持 V4.5 模型。")
+    if vibes and not caps["vibes"]:
+        raise ValueError("V5 首发版本尚不支持 Vibe Transfer；请使用 V4.5/V4/V3。")
     if vibes and precise:
         raise ValueError("NovelAI 不允许同时使用 Vibe 与精准参考。")
     if (advanced.get("sm") or advanced.get("sm_dyn") or advanced.get("auto_smea")) and not caps["smea"]:
         raise ValueError("SMEA、SMEA DYN 和自动 SMEA 仅适用于 V3 模型。")
     if advanced.get("dynamic_thresholding") and not caps["dynamic_thresholding"]:
         raise ValueError("动态阈值仅适用于 V3 模型。")
+    if advanced.get("transparent_background") and not caps["transparency"]:
+        raise ValueError("原生 Alpha 透明背景仅支持 V5 模型。")
     if action in ("img2img", "infill") and core.get("sampler") in {"k_dpm_fast"}:
         raise ValueError("当前采样器不支持图生图或局部重绘。")
 

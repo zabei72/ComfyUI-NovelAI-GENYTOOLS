@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.orig
+*.log
+
+# Local credentials and environment overrides
+.env
+.env.*
+*.secret
+secrets.*
+token.txt
+api_key.txt
+api-key.txt
+
+# Local browser/tool request payloads
+webbridge-req-*.json

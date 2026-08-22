@@ -163,7 +163,9 @@ class ModularV2Tests(unittest.TestCase):
 
     def test_frontend_contains_dynamic_grid_and_upload(self):
         script = (ROOT / "web" / "js" / "settings.js").read_text(encoding="utf-8")
-        self.assertIn("repeat(5,1fr)", script)
+        self.assertIn("characterLimit(node)", script)
+        self.assertIn("background-size:20% 20%", script)
+        self.assertIn("role.x", script)
         self.assertIn("添加角色", script)
         self.assertIn("border:0;outline:0", script)
         self.assertIn("let viewportHeight = 420", script)

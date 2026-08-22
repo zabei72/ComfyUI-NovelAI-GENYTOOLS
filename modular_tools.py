@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 from .modular_nodes import CATEGORY_TOOLS, _client, _images_tensor, _single_image
+from .nai_client import upscale_price
 
 
 def _director_one(tool, image, **parameters):
@@ -88,15 +89,23 @@ class NAIEmotionV2:
 
 class NAIOfficialUpscaleV2:
     @classmethod
-    def INPUT_TYPES(cls): return {"required": {"image": ("IMAGE",), "scale": (["2×", "4×"], {"default": "4×"})}}
+    def INPUT_TYPES(cls): return {"required": {
+        "image": ("IMAGE",),
+        "scale": (["新版固定 2×（按输入像素计费）"], {"default": "新版固定 2×（按输入像素计费）"}),
+    }}
     RETURN_TYPES = ("IMAGE", "STRING"); RETURN_NAMES = ("图像", "统计")
     FUNCTION = "run"; CATEGORY = CATEGORY_TOOLS
     @classmethod
     def IS_CHANGED(cls, **_kwargs): return float("nan")
     def run(self, image, scale):
-        factor = 2 if scale == "2×" else 4
-        output = _client().upscale(_single_image(image), factor)
-        return _images_tensor([output]), f"官方放大 {factor}×｜{output.shape[1]}×{output.shape[0]}"
+        source = _single_image(image)
+        cost = upscale_price(source.shape[1], source.shape[0])
+        output = _client().upscale(source)
+        legacy = "｜旧版 4× 已迁移为新版 2×" if scale == "4×" else ""
+        return _images_tensor([output]), (
+            f"新版官方放大 2×｜预计 {cost} Anlas｜"
+            f"{output.shape[1]}×{output.shape[0]}{legacy}"
+        )
 
 
 class NAITagSuggestionsV2:

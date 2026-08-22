@@ -4,6 +4,8 @@ from copy import deepcopy
 from typing import Any, Dict
 
 
+MODEL_V5_FULL = "nai-diffusion-5-full"
+MODEL_V5_CURATED = "nai-diffusion-5-curated"
 MODEL_V45_FULL = "nai-diffusion-4-5-full"
 MODEL_V45_CURATED = "nai-diffusion-4-5-curated"
 MODEL_V4_FULL = "nai-diffusion-4-full"
@@ -12,6 +14,8 @@ MODEL_ANIME_V3 = "nai-diffusion-3"
 MODEL_FURRY_V3 = "nai-diffusion-furry-3"
 
 MODEL_LABELS = {
+    "V5 精选版": MODEL_V5_CURATED,
+    "V5 完整版": MODEL_V5_FULL,
     "V4.5 完整版": MODEL_V45_FULL,
     "V4.5 精选版": MODEL_V45_CURATED,
     "V4 完整版": MODEL_V4_FULL,
@@ -23,6 +27,9 @@ MODEL_IDS = list(MODEL_LABELS.values())
 MODEL_OPTIONS = list(MODEL_LABELS) + MODEL_IDS
 
 INPAINT_MODELS = {
+    # V5 Curated inpainting was not available at launch. NovelAI's production
+    # client deliberately routes it through V4.5 Curated inpainting.
+    MODEL_V5_FULL: MODEL_V5_FULL + "-inpainting",
     MODEL_V45_FULL: MODEL_V45_FULL + "-inpainting",
     MODEL_V45_CURATED: MODEL_V45_CURATED + "-inpainting",
     MODEL_V4_FULL: MODEL_V4_FULL + "-inpainting",
@@ -58,6 +65,8 @@ SCHEDULE_LABELS = {
 SCHEDULE_OPTIONS = list(SCHEDULE_LABELS) + list(SCHEDULE_LABELS.values())
 
 QUALITY_SUFFIXES = {
+    MODEL_V5_FULL: ", very aesthetic, masterpiece, no text",
+    MODEL_V5_CURATED: ", very aesthetic, masterpiece, no text",
     MODEL_V45_FULL: ", location, very aesthetic, masterpiece, no text",
     MODEL_V45_CURATED: ", location, masterpiece, no text, -0.8::feet::, rating:general",
     MODEL_V4_FULL: ", no text, best quality, very aesthetic, absurdres",
@@ -89,12 +98,22 @@ MODEL_MODES = {
 }
 
 CAPABILITIES: Dict[str, Dict[str, bool]] = {
-    MODEL_V45_FULL: dict(v4=True, precise=True, characters=True, vibes=True, smea=False, dynamic=False),
-    MODEL_V45_CURATED: dict(v4=True, precise=True, characters=True, vibes=True, smea=False, dynamic=False),
-    MODEL_V4_FULL: dict(v4=True, precise=False, characters=True, vibes=True, smea=False, dynamic=False),
-    MODEL_V4_CURATED: dict(v4=True, precise=False, characters=True, vibes=True, smea=False, dynamic=False),
-    MODEL_ANIME_V3: dict(v4=False, precise=False, characters=False, vibes=True, smea=True, dynamic=True),
-    MODEL_FURRY_V3: dict(v4=False, precise=False, characters=False, vibes=True, smea=True, dynamic=True),
+    MODEL_V5_FULL: dict(v4=True, v5=True, precise=False, characters=True, vibes=False,
+                        smea=False, dynamic=False, transparency=True, max_enhance=True),
+    MODEL_V5_CURATED: dict(v4=True, v5=True, precise=False, characters=True, vibes=False,
+                           smea=False, dynamic=False, transparency=True, max_enhance=True),
+    MODEL_V45_FULL: dict(v4=True, v5=False, precise=True, characters=True, vibes=True,
+                         smea=False, dynamic=False, transparency=False, max_enhance=False),
+    MODEL_V45_CURATED: dict(v4=True, v5=False, precise=True, characters=True, vibes=True,
+                            smea=False, dynamic=False, transparency=False, max_enhance=False),
+    MODEL_V4_FULL: dict(v4=True, v5=False, precise=False, characters=True, vibes=True,
+                        smea=False, dynamic=False, transparency=False, max_enhance=False),
+    MODEL_V4_CURATED: dict(v4=True, v5=False, precise=False, characters=True, vibes=True,
+                           smea=False, dynamic=False, transparency=False, max_enhance=False),
+    MODEL_ANIME_V3: dict(v4=False, v5=False, precise=False, characters=False, vibes=True,
+                         smea=True, dynamic=True, transparency=False, max_enhance=False),
+    MODEL_FURRY_V3: dict(v4=False, v5=False, precise=False, characters=False, vibes=True,
+                         smea=True, dynamic=True, transparency=False, max_enhance=False),
 }
 
 
@@ -119,34 +138,39 @@ def base_model(model: str) -> str:
 
 
 def model_capabilities(model: str) -> Dict[str, bool]:
-    return CAPABILITIES.get(base_model(model), CAPABILITIES[MODEL_V45_FULL])
+    return CAPABILITIES.get(base_model(model), CAPABILITIES[MODEL_V5_CURATED])
 
 
 def inpaint_model(model: str) -> str:
     model = base_model(model)
+    if model == MODEL_V5_CURATED:
+        return MODEL_V45_CURATED + "-inpainting"
     if model not in INPAINT_MODELS:
         raise ValueError(f"模型 {model} 没有可用的局部重绘版本。")
     return INPAINT_MODELS[model]
 
 
-def add_quality_suffix(prompt: str, model: str, enabled: bool) -> str:
-    if not enabled:
+def add_quality_suffix(prompt: str, model: str, enabled: bool, preset: str = "标准") -> str:
+    if not enabled or preset in ("关闭", "none"):
         return prompt
-    return prompt.rstrip() + QUALITY_SUFFIXES.get(base_model(model), QUALITY_SUFFIXES[MODEL_V45_FULL])
+    resolved = base_model(model)
+    if resolved in (MODEL_V5_FULL, MODEL_V5_CURATED) and preset in ("轻量", "light"):
+        return prompt.rstrip() + ", very aesthetic, amazing quality, no text"
+    return prompt.rstrip() + QUALITY_SUFFIXES.get(resolved, QUALITY_SUFFIXES[MODEL_V45_FULL])
 
 
 def apply_model_mode(prompt: str, model: str, mode: str) -> str:
     mode = MODEL_MODES.get(mode, mode)
-    if mode == "furry" and base_model(model) in (MODEL_V45_FULL, MODEL_V4_FULL):
+    if mode == "furry" and model_capabilities(model).get("v4"):
         return "fur dataset, " + prompt
-    if mode == "background" and base_model(model) in (MODEL_V45_FULL, MODEL_V4_FULL):
+    if mode == "background" and model_capabilities(model).get("v4"):
         return "background dataset, " + prompt
     return prompt
 
 
 def normalize_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
     result = deepcopy(settings)
-    result["model"] = resolve_model(result.get("model", MODEL_V45_FULL))
+    result["model"] = resolve_model(result.get("model", MODEL_V5_CURATED))
     result["sampler"] = resolve_sampler(result.get("sampler", "k_euler_ancestral"))
     result["noise_schedule"] = resolve_schedule(result.get("noise_schedule", "karras"))
     caps = model_capabilities(result["model"])
@@ -174,11 +198,11 @@ def normalize_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
 
 def default_settings() -> Dict[str, Any]:
     return {
-        "model": MODEL_V45_FULL,
+        "model": MODEL_V5_CURATED,
         "width": 832,
         "height": 1216,
         "steps": 23,
-        "scale": 5.0,
+        "scale": 7.0,
         "sampler": "k_euler_ancestral",
         "noise_schedule": "karras",
         "seed": 0,
@@ -189,6 +213,8 @@ def default_settings() -> Dict[str, Any]:
         "sm_dyn": False,
         "dynamic_thresholding": False,
         "quality": True,
+        "quality_preset": "标准",
+        "transparent_background": False,
         "uc_preset": "自定义",
         "image_format": "png",
         "model_mode": "normal",

@@ -19,6 +19,7 @@ def normalize_subscription(payload: dict) -> dict:
         "configured": True, "tier": tier, "subscription_anlas": subscription,
         "paid_anlas": paid, "total_anlas": total, "updated_at": int(time.time()),
         "summary": f"订阅：{tier}｜订阅积分：{subscription}｜付费积分：{paid}｜总计：{total}",
+        "opus_usage": account.normalize_opus_usage(payload),
     }
 
 

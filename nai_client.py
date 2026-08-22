@@ -6,6 +6,7 @@ import hmac
 import io
 import json
 import os
+import re
 import time
 import uuid
 import zipfile
@@ -17,6 +18,8 @@ import requests
 from PIL import Image, ImageFilter
 
 from .nai_models import (
+    MODEL_V5_CURATED,
+    MODEL_V5_FULL,
     MODEL_V45_CURATED,
     MODEL_V45_FULL,
     UC_PRESETS,
@@ -31,12 +34,21 @@ from .nai_models import (
 NAI_ENDPOINT = "https://image.novelai.net/ai/generate-image"
 VIBE_ENDPOINT = "https://image.novelai.net/ai/encode-vibe"
 DIRECTOR_ENDPOINT = "https://image.novelai.net/ai/augment-image"
-UPSCALE_ENDPOINT = "https://api.novelai.net/ai/upscale"
-UPSCALE_MAX_PIXELS = 1_048_576
+UPSCALE_ENDPOINT = "https://image.novelai.net/ai/upscale"
+UPSCALE_MAX_PIXELS = 3_145_728
+UPSCALE_FACTOR = 2
+UPSCALE_MODEL = MODEL_V5_CURATED
+UPSCALE_DECLARED_BLUR_SIGMA = 0
+UPSCALE_PRICE_TIERS = (
+    (1_048_576, 1),
+    (1_747_627, 2),
+    (2_446_678, 3),
+    (UPSCALE_MAX_PIXELS, 4),
+)
 PRICE_ENDPOINT = "https://api.novelai.net/ai/generate-image/request-price"
 TAG_ENDPOINT = "https://image.novelai.net/ai/generate-image/suggest-tags"
-MODEL_FULL = MODEL_V45_FULL
-MODEL_CURATED = MODEL_V45_CURATED
+MODEL_FULL = MODEL_V5_FULL
+MODEL_CURATED = MODEL_V5_CURATED
 
 # Values used by NovelAI's production web client for Director Tools. Inputs
 # are capped just below 3 MiPixels and small inputs are enlarged to 1 MiPixel.
@@ -49,6 +61,89 @@ DIRECTOR_TARGET_PIXELS = 1_048_576
 # identifiers. The value is opaque to the API; the corresponding data is
 # still included in the multipart request on first use.
 _IMAGE_CACHE_HMAC_KEY = os.urandom(32)
+
+_TEXT_BLOCK_RE = re.compile(r"(?:^|\s|[,.:[\]{}、。])text:(?!:)", re.IGNORECASE)
+_QUOTE_PAIRS = {'"': '"', "“": "”", "「": "」", "'": "'", "‘": "’"}
+_JAPANESE_TEXT_RE = re.compile(r"[\u3000-\u303f\u3040-\u30ff\uff00-\uff9f\u4e00-\u9faf\u3400-\u4dbf]")
+
+
+def _is_letter_or_number(value: Optional[str]) -> bool:
+    return bool(value and (value.isalpha() or value.isdigit()))
+
+
+def _quoted_texts(value: str) -> List[str]:
+    output: List[str] = []
+    index = 0
+    while index < len(value):
+        opener = value[index]
+        closer = _QUOTE_PAIRS.get(opener)
+        if closer is None or (opener == "'" and _is_letter_or_number(value[index - 1] if index else None)):
+            index += 1
+            continue
+        cursor = index + 1
+        apostrophe = closer in ("'", "’")
+        while cursor < len(value):
+            if value[cursor] == closer and not (
+                apostrophe and _is_letter_or_number(value[cursor + 1] if cursor + 1 < len(value) else None)
+            ):
+                break
+            cursor += 1
+        if cursor >= len(value):
+            index += 1
+            continue
+        quoted = value[index + 1:cursor].strip()
+        if quoted:
+            output.append(quoted)
+        index = cursor + 1
+    return output
+
+
+def _auto_text_block(prompt: str, characters: Iterable[dict]) -> str:
+    """Mirror V5's frontend quote-to-``teXt:`` prompt preparation."""
+    characters = [item for item in characters if item.get("enabled", True) and item.get("prompt")]
+    if _TEXT_BLOCK_RE.search(prompt) or any(_TEXT_BLOCK_RE.search(str(item.get("prompt", ""))) for item in characters):
+        return prompt
+    ordered = sorted(
+        characters,
+        key=lambda item: (float(item.get("y", 0.5)), float(item.get("x", 0.5))),
+    )
+    texts = _quoted_texts(prompt)
+    for item in ordered:
+        texts.extend(_quoted_texts(str(item.get("prompt", ""))))
+    if not texts:
+        return prompt
+    combined = "".join(texts)
+    japanese = len(_JAPANESE_TEXT_RE.findall(combined))
+    if combined and japanese / len(combined) > 0.3:
+        texts.reverse()
+    base = prompt.rstrip(" ,\t\r\n")
+    block = "teXt: " + "\n\n".join(texts)
+    return f"{base}, {block}" if base else block
+
+
+def _enhance_prompt(prompt: str) -> str:
+    """Add the suppression tag used by regular (non-Max) website Enhance."""
+    if "upscaled, blurry" in prompt.lower():
+        return prompt
+    addition = "-2::upscaled, blurry::"
+    match = _TEXT_BLOCK_RE.search(prompt)
+    if match:
+        index = match.start()
+        head = prompt[:index].rstrip(" ,\t\r\n")
+        tail = prompt[index:].lstrip(" ,\t\r\n")
+        return f"{head}, {addition}, {tail}"
+    base = prompt.rstrip(" ,\t\r\n")
+    return f"{base}, {addition}"
+
+
+def upscale_price(width: int, height: int) -> int:
+    pixels = int(width) * int(height)
+    if pixels <= 0:
+        raise NovelAIError("NovelAI 官方放大的输入尺寸无效。")
+    for limit, price in UPSCALE_PRICE_TIERS:
+        if pixels <= limit:
+            return price
+    raise NovelAIError("NovelAI 新版官方放大要求输入总像素不超过 3,145,728。")
 
 
 def _decode_vibe_encoding(value: str) -> Tuple[str, bytes]:
@@ -143,7 +238,12 @@ def prepare_precise_reference_image(image: np.ndarray) -> bytes:
 def decode_image_bytes(content: bytes) -> np.ndarray:
     try:
         with Image.open(io.BytesIO(content)) as image:
-            return np.ascontiguousarray(np.asarray(image.convert("RGB"), dtype=np.float32) / 255.0)
+            # V5 can return true alpha. Preserve RGBA when it contains useful
+            # transparency; legacy opaque responses remain ordinary RGB.
+            rgba = image.convert("RGBA")
+            alpha = np.asarray(rgba.getchannel("A"), dtype=np.uint8)
+            converted = rgba if int(alpha.min()) < 255 else rgba.convert("RGB")
+            return np.ascontiguousarray(np.asarray(converted, dtype=np.float32) / 255.0)
     except Exception as exc:
         raise NovelAIError("无法解码 NovelAI 返回的图片。") from exc
 
@@ -188,10 +288,12 @@ def _negative_prompt(value: str, preset: str) -> str:
     return f"{value.rstrip()}, {addition}" if value.strip() else addition
 
 
-def _v4_prompt(prompt: str, negative: str, characters: Iterable[dict]) -> Tuple[dict, dict]:
+def _v4_prompt(
+    prompt: str, negative: str, characters: Iterable[dict], character_limit: int = 6
+) -> Tuple[dict, dict]:
     positive_chars, negative_chars = [], []
     use_coords = False
-    for character in [item for item in characters if item.get("enabled", True)][:6]:
+    for character in [item for item in characters if item.get("enabled", True)][:character_limit]:
         center = {"x": float(character.get("x", 0.5)), "y": float(character.get("y", 0.5))}
         use_coords = use_coords or not bool(character.get("ai_choice", True))
         positive_chars.append({"char_caption": character.get("prompt", ""), "centers": [center]})
@@ -221,6 +323,8 @@ def build_generation_payload(
     precise_references = [item for item in (precise_references or []) if item.get("enabled", True)]
     if characters and not caps["characters"]:
         raise NovelAIError("所选模型不支持多角色提示。")
+    if vibes and not caps["vibes"]:
+        raise NovelAIError("V5 首发版本尚不支持 Vibe Transfer。")
     if precise_references and not caps["precise"]:
         raise NovelAIError("精准参考仅支持 NovelAI V4.5 模型。")
     for vibe in vibes:
@@ -232,17 +336,26 @@ def build_generation_payload(
             raise NovelAIError("Vibe 强度必须在 -1 到 1 之间。")
     if vibes and precise_references:
         raise NovelAIError("NovelAI 当前不允许同时使用 Vibe Transfer 与精准参考。")
-    if len(characters) > 6:
-        raise NovelAIError("多角色提示最多允许 6 个角色。")
+    character_limit = 32 if caps.get("v5") else 6
+    if len(characters) > character_limit:
+        raise NovelAIError(f"所选模型最多允许 {character_limit} 个角色提示。")
     if len(vibes) > 16:
         raise NovelAIError("Vibe Transfer 最多允许 16 个参考。")
 
-    effective_prompt = add_quality_suffix(prompt, model, bool(settings.get("quality", True)))
+    effective_prompt = add_quality_suffix(
+        prompt, model, bool(settings.get("quality", True)), settings.get("quality_preset", "标准")
+    )
     effective_prompt = apply_model_mode(effective_prompt, model, settings.get("model_mode", "normal"))
+    if caps.get("v5"):
+        effective_prompt = _auto_text_block(effective_prompt, characters)
+    if settings.get("enhance_request") and not settings.get("upscaled_enhance"):
+        effective_prompt = _enhance_prompt(effective_prompt)
     effective_negative = _negative_prompt(negative_prompt, settings.get("uc_preset", "自定义"))
-    positive_v4, negative_v4 = _v4_prompt(effective_prompt, effective_negative, characters)
+    positive_v4, negative_v4 = _v4_prompt(
+        effective_prompt, effective_negative, characters, character_limit
+    )
     parameters = {
-        "params_version": 3, "width": int(settings["width"]), "height": int(settings["height"]),
+        "params_version": 4, "width": int(settings["width"]), "height": int(settings["height"]),
         "steps": int(settings["steps"]), "scale": float(settings["scale"]),
         "seed": int(settings["seed"]) & 0xFFFFFFFF, "n_samples": int(settings["n_samples"]),
         "sampler": settings["sampler"], "noise_schedule": settings["noise_schedule"],
@@ -253,6 +366,17 @@ def build_generation_payload(
         "legacy_v3_extend": False, "add_original_image": bool(add_original_image),
         "image_format": settings.get("image_format", "png"),
     }
+    transparent = bool(settings.get("transparent_background", False))
+    if transparent and not caps.get("transparency"):
+        raise NovelAIError("原生 Alpha 透明背景仅支持 V5 模型。")
+    if transparent:
+        parameters["tag_hint_transparent_background"] = True
+        parameters["straight_alpha"] = True
+        parameters["image_format"] = "png"
+    if settings.get("upscaled_enhance"):
+        if not caps.get("max_enhance"):
+            raise NovelAIError("Max Enhance 仅支持 V5 模型。")
+        parameters["upscaled_enhance"] = True
     cfg_delay = settings.get("skip_cfg_above_sigma")
     if cfg_delay is not None and float(cfg_delay) > 0:
         parameters["skip_cfg_above_sigma"] = float(cfg_delay)
@@ -417,16 +541,21 @@ class NovelAIClient:
         response = self._post(DIRECTOR_ENDPOINT, payload=payload, json_request=True)
         return decode_zip_images(response.content)
 
-    def upscale(self, image: np.ndarray, scale: int) -> np.ndarray:
+    def upscale(self, image: np.ndarray, scale: Optional[int] = None) -> np.ndarray:
         height, width = image.shape[:2]
-        if scale not in (2, 4):
-            raise NovelAIError("NovelAI 官方放大仅支持 2× 或 4×。")
-        if width * height > UPSCALE_MAX_PIXELS:
-            raise NovelAIError(
-                "NovelAI 官方放大要求输入总像素不超过 1024×1024（1,048,576 像素）。"
-            )
-        payload = {"image": image_to_base64(image), "height": height, "width": width, "scale": scale}
-        response = self._post(UPSCALE_ENDPOINT, payload=payload, json_request=True)
+        upscale_price(width, height)
+        # Current NovelAI Upscale is a fixed 2x V5 Curated model. ``scale`` is
+        # accepted only so old saved workflows can still call this method.
+        payload = {
+            "image": "image",
+            "model": UPSCALE_MODEL,
+            "declared_blur_sigma": UPSCALE_DECLARED_BLUR_SIGMA,
+        }
+        response = self._post(
+            UPSCALE_ENDPOINT,
+            payload=payload,
+            attachments={"image": image_to_png(image[..., :3])},
+        )
         try:
             return decode_zip_image(response.content)
         except NovelAIError:

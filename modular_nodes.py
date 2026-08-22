@@ -360,7 +360,7 @@ def _generate(pipe: dict, core: dict, advanced: dict, positive: dict, negative: 
 class NAIModelLoader:
     @classmethod
     def INPUT_TYPES(cls):
-        return {"required": {"model": (list(MODELS), {"default": "V4.5 完整版"})}}
+        return {"required": {"model": (list(MODELS), {"default": "V5 精选版"})}}
 
     RETURN_TYPES = ("NAI_PIPE", "STRING")
     RETURN_NAMES = ("nai_pipe", "积分与订阅")
@@ -472,7 +472,7 @@ class NAICoreSettings:
             "width": ("INT", {"default": 832, "min": 64, "max": 4096, "step": 64, "display": "slider"}),
             "height": ("INT", {"default": 1216, "min": 64, "max": 4096, "step": 64, "display": "slider"}),
             "steps": ("INT", {"default": 23, "min": 1, "max": 50, "display": "slider"}),
-            "guidance": ("FLOAT", {"default": 5.0, "min": 0.0, "max": 10.0, "step": 0.1, "display": "slider"}),
+            "guidance": ("FLOAT", {"default": 7.0, "min": 0.0, "max": 10.0, "step": 0.1, "display": "slider"}),
             "sampler": (list(SAMPLERS), {"default": "欧拉祖先采样"}),
             "noise_schedule": (list(SCHEDULES), {"default": "卡拉斯"}),
         }}
@@ -501,6 +501,8 @@ class NAIAdvancedSettings:
             "model_mode": (list(MODEL_MODES), {"default": "普通"}),
             "normalize_vibes": ("BOOLEAN", {"default": True}),
             "image_format": (["png", "webp"], {"default": "png"}),
+            "quality_preset": (["标准", "轻量", "关闭"], {"default": "标准"}),
+            "transparent_background": ("BOOLEAN", {"default": False}),
         }}
 
     RETURN_TYPES = ("NAI_ADVANCED_SETTINGS",)
@@ -509,10 +511,12 @@ class NAIAdvancedSettings:
     CATEGORY = CATEGORY_GENERATE
 
     def build(self, cfg_rescale, cfg_delay, decrisper, smea_mode, dynamic_thresholding,
-              add_quality_tags, uc_preset, model_mode, normalize_vibes, image_format):
+              add_quality_tags, uc_preset, model_mode, normalize_vibes, image_format,
+              quality_preset="标准", transparent_background=False):
         return (advanced_settings(cfg_rescale, cfg_delay, decrisper, smea_mode,
                                   dynamic_thresholding, add_quality_tags, uc_preset,
-                                  model_mode, normalize_vibes, image_format),)
+                                  model_mode, normalize_vibes, image_format,
+                                  quality_preset, transparent_background),)
 
 
 

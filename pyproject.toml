@@ -1,6 +1,6 @@
 [project]
 name = "comfyui-novelai-GENYTOOLS"
-version = "2.7.4"
+version = "3.0.2"
 description = "Modular NovelAI generation, references, detail repair, Director Tools and tiled upscale nodes for ComfyUI"
 requires-python = ">=3.10"
 dependencies = ["requests>=2.31.0", "Pillow>=9.5.0", "numpy>=1.23.0", "msgpack>=1.0.7"]

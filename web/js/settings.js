@@ -34,7 +34,7 @@ function hideWidget(item) {
     item.draw = () => {};
 }
 
-async function refreshBalance(node, statusWidget) {
+async function refreshBalance(node, statusWidget, renderOpusUsage = () => {}) {
     statusWidget.value = "正在刷新积分…";
     node.setDirtyCanvas(true, true);
     try {
@@ -42,8 +42,10 @@ async function refreshBalance(node, statusWidget) {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "读取失败");
         statusWidget.value = data.summary || "积分信息不可用";
+        renderOpusUsage(data.opus_usage);
     } catch (error) {
         statusWidget.value = `积分读取失败：${error.message}`;
+        renderOpusUsage(null, error.message);
     }
     node.setDirtyCanvas(true, true);
 }
@@ -51,8 +53,136 @@ async function refreshBalance(node, statusWidget) {
 function setupModelCard(node) {
     const status = node.addWidget("text", "积分与订阅", "点击刷新", () => {}, { serialize: false });
     status.disabled = true;
-    node.addWidget("button", "刷新积分", null, () => refreshBalance(node, status), { serialize: false });
-    setTimeout(() => refreshBalance(node, status), 100);
+    const usageCard = setupOpusUsageCard(node);
+    node.addWidget("button", "刷新积分", null, () => refreshBalance(node, status, usageCard.render), { serialize: false });
+    setTimeout(() => refreshBalance(node, status, usageCard.render), 100);
+}
+
+function setupOpusUsageCard(node) {
+    if (!node.addCustomWidget) return { render: () => {} };
+    let visible = false;
+    let latestUsage = null;
+    let latestError = "";
+
+    function roundedRect(ctx, x, y, width, height, radius) {
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, width, height, radius);
+        else ctx.rect(x, y, width, height);
+    }
+
+    function clippedText(ctx, value, maxWidth) {
+        const text = String(value || "");
+        if (ctx.measureText(text).width <= maxWidth) return text;
+        let result = text;
+        while (result && ctx.measureText(`${result}…`).width > maxWidth) result = result.slice(0, -1);
+        return `${result}…`;
+    }
+
+    const cardWidget = {
+        name: "V5 Opus 免费额度",
+        type: "customCanvas",
+        value: "",
+        serialize: false,
+        computeSize: width => visible ? [width, 82] : [0, -4],
+        draw(ctx, _node, width, y) {
+            if (!visible) return;
+            const liteGraph = globalThis.LiteGraph ?? {};
+            const background = liteGraph.WIDGET_BGCOLOR || "#222";
+            const border = liteGraph.WIDGET_OUTLINE_COLOR || "#555";
+            const text = liteGraph.WIDGET_TEXT_COLOR || "#ddd";
+            const secondary = liteGraph.WIDGET_SECONDARY_TEXT_COLOR || text;
+            const cssPrimary = typeof document === "undefined" ? "" : getComputedStyle(document.documentElement)
+                .getPropertyValue("--p-primary-color").trim();
+            const accent = cssPrimary || text;
+            const x = 10;
+            const cardY = y + 2;
+            const cardWidth = Math.max(40, width - 20);
+            const usage = latestUsage;
+            let amount = "—";
+            let detail = latestError ? "额度读取失败" : "当前订阅未返回 Opus V5 免费额度";
+            let refill = latestError || "非 Opus 订阅通常不会提供此额度。";
+            let progress = 0;
+            if (usage?.available) {
+                const percent = Math.max(0, Number(usage.percent || 0));
+                const displayPercent = Math.min(100, Math.round(percent * 10) / 10);
+                amount = `${displayPercent}%`;
+                detail = usage.is_negative
+                    ? "免费额度已用完，生成将消耗 Anlas"
+                    : `${displayPercent}% 剩余（约 ${Number(usage.remaining_images || 0)} 张）`;
+                refill = `每日恢复 ${Number(usage.refill_percent_per_day || 0)}%（约 ${Number(usage.refill_images_per_day || 0)} 张）`;
+                progress = Math.min(100, percent) / 100;
+            }
+
+            ctx.save();
+            roundedRect(ctx, x, cardY, cardWidth, 76, 8);
+            ctx.fillStyle = background;
+            ctx.fill();
+            ctx.strokeStyle = border;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.textBaseline = "middle";
+            ctx.font = `600 ${liteGraph.NODE_TEXT_SIZE || 14}px sans-serif`;
+            ctx.fillStyle = text;
+            ctx.fillText("V5 Opus 免费生成额度", x + 10, cardY + 16);
+            ctx.textAlign = "right";
+            ctx.fillText(amount, x + cardWidth - 10, cardY + 16);
+            ctx.textAlign = "left";
+            ctx.font = `500 ${Math.max(11, (liteGraph.NODE_TEXT_SIZE || 14) - 1)}px sans-serif`;
+            ctx.fillText(clippedText(ctx, detail, cardWidth - 20), x + 10, cardY + 34);
+            roundedRect(ctx, x + 10, cardY + 44, cardWidth - 20, 7, 4);
+            ctx.fillStyle = border;
+            ctx.fill();
+            if (progress > 0) {
+                roundedRect(ctx, x + 10, cardY + 44, (cardWidth - 20) * progress, 7, 4);
+                ctx.fillStyle = accent;
+                ctx.fill();
+            }
+            ctx.font = `500 ${Math.max(10, (liteGraph.NODE_TEXT_SIZE || 14) - 2)}px sans-serif`;
+            ctx.fillStyle = secondary;
+            ctx.fillText(clippedText(ctx, refill, cardWidth - 20), x + 10, cardY + 65);
+            ctx.restore();
+        },
+    };
+    node.addCustomWidget(cardWidget);
+
+    function isV5Selected() {
+        return String(widget(node, "model")?.value || "").startsWith("V5 ");
+    }
+
+    function resizeNode() {
+        setTimeout(() => {
+            const size = node.computeSize?.();
+            if (size) node.setSize([Math.max(320, Number(node.size?.[0] || size[0])), size[1]]);
+            node.setDirtyCanvas(true, true);
+        }, 0);
+    }
+
+    function paint() {
+        const nextVisible = isV5Selected();
+        if (visible !== nextVisible) {
+            visible = nextVisible;
+            resizeNode();
+        }
+        node.setDirtyCanvas(true, true);
+    }
+
+    const modelWidget = widget(node, "model");
+    if (modelWidget) {
+        const originalCallback = modelWidget.callback;
+        modelWidget.callback = function(value, ...args) {
+            const result = originalCallback?.call(this, value, ...args);
+            paint();
+            return result;
+        };
+    }
+    setTimeout(paint, 0);
+    return {
+        render(usage, error = "") {
+            latestUsage = usage;
+            latestError = error;
+            paint();
+        },
+    };
 }
 
 const PRESET_SIZES = {
@@ -73,9 +203,22 @@ function linkedCoreSize(node) {
     return [Number(widget(origin, "width")?.value || 1024), Number(widget(origin, "height")?.value || 1024)];
 }
 
+function linkedModel(node) {
+    const input = (node.inputs ?? []).find((item) => item.name === "nai_pipe");
+    if (!input?.link) return null;
+    const link = app.graph?.links?.[input.link];
+    const origin = link ? app.graph.getNodeById(link.origin_id) : null;
+    return origin ? String(widget(origin, "model")?.value || "") : null;
+}
+
+function characterLimit(node) {
+    const model = linkedModel(node);
+    return model?.includes("V5") ? 32 : 6;
+}
+
 function defaultRole(index) {
     return { name: `角色 ${index + 1}`, positive: "", negative: "", enabled: true,
-             ai_choice: true, row: 2, col: 2 };
+             ai_choice: true, row: 2, col: 2, x: 0.5, y: 0.5 };
 }
 
 function setupCharacterEditor(node) {
@@ -183,21 +326,38 @@ for (const eventName of ["pointerdown", "mousedown", "mouseup", "click", "dblcli
         render(); persist();
     }
 
-    function gridFor(role) {
+    function positionPad(role) {
         const wrap = document.createElement("div");
-        wrap.style.cssText = "margin:6px auto;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:2px;border:1px solid #777;padding:3px;background:#111;max-width:230px;";
+        wrap.style.cssText = "position:relative;margin:8px auto;border:1px solid #777;border-radius:4px;background-color:#111;background-image:linear-gradient(#ffffff18 1px,transparent 1px),linear-gradient(90deg,#ffffff18 1px,transparent 1px);background-size:20% 20%;max-width:260px;cursor:crosshair;touch-action:none;";
         const size = linkedCoreSize(node) || [1, 1];
         wrap.style.aspectRatio = `${size[0]} / ${size[1]}`;
-        wrap.title = linkedCoreSize(node) ? `目标画布 ${size[0]}×${size[1]}` : "等待连接核心参数，当前使用1:1预览";
-        for (let row = 0; row < 5; row++) for (let col = 0; col < 5; col++) {
-            const cell = document.createElement("button");
-            const selected = row === Number(role.row) && col === Number(role.col);
-            cell.style.cssText = `min-width:0;min-height:12px;border:1px solid #555;border-radius:2px;background:${selected ? "#4f8cff" : "#292929"};cursor:pointer;`;
-            cell.disabled = !!role.ai_choice;
-            cell.title = `第${row + 1}行，第${col + 1}列；坐标 (${((col + .5) / 5).toFixed(1)}, ${((row + .5) / 5).toFixed(1)})`;
-            cell.onclick = () => { role.row = row; role.col = col; render(); persist(); };
-            wrap.append(cell);
-        }
+        const x = Math.max(0, Math.min(1, Number(role.x ?? ((Number(role.col ?? 2) + .5) / 5))));
+        const y = Math.max(0, Math.min(1, Number(role.y ?? ((Number(role.row ?? 2) + .5) / 5))));
+        role.x = x; role.y = y;
+        const marker = document.createElement("div");
+        marker.style.cssText = `position:absolute;left:${x * 100}%;top:${y * 100}%;width:14px;height:14px;border:2px solid white;border-radius:50%;background:#4f8cff;box-shadow:0 1px 5px #000;transform:translate(-50%,-50%);pointer-events:none;`;
+        const coordinates = document.createElement("span");
+        coordinates.textContent = `x ${x.toFixed(3)} · y ${y.toFixed(3)}`;
+        coordinates.style.cssText = "position:absolute;right:4px;bottom:3px;padding:2px 4px;border-radius:3px;background:#000a;color:#ddd;font:10px monospace;pointer-events:none;";
+        wrap.title = "在画布任意位置点击或拖动；V5 使用连续自由坐标";
+        wrap.append(marker, coordinates);
+        const setPosition = event => {
+            if (role.ai_choice) return;
+            const bounds = wrap.getBoundingClientRect();
+            role.x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+            role.y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+            role.col = Math.max(0, Math.min(4, Math.floor(role.x * 5)));
+            role.row = Math.max(0, Math.min(4, Math.floor(role.y * 5)));
+            marker.style.left = `${role.x * 100}%`; marker.style.top = `${role.y * 100}%`;
+            coordinates.textContent = `x ${role.x.toFixed(3)} · y ${role.y.toFixed(3)}`;
+            persist();
+        };
+        wrap.onpointerdown = event => {
+            if (role.ai_choice) return;
+            wrap.setPointerCapture?.(event.pointerId); setPosition(event);
+        };
+        wrap.onpointermove = event => { if (wrap.hasPointerCapture?.(event.pointerId)) setPosition(event); };
+        wrap.style.opacity = role.ai_choice ? "0.45" : "1";
         return wrap;
     }
 
@@ -213,8 +373,9 @@ for (const eventName of ["pointerdown", "mousedown", "mouseup", "click", "dblcli
 
     function render() {
         const scrollTop = root.scrollTop;
-        title.textContent = `角色分区（${roles.length}/6）`;
-        add.disabled = roles.length >= 6;
+        const limit = characterLimit(node);
+        title.textContent = `角色分区（${roles.length}/${limit}）`;
+        add.disabled = roles.length >= limit;
         cards.replaceChildren();
         roles.forEach((role, index) => {
             const card = document.createElement("section");
@@ -223,7 +384,7 @@ for (const eventName of ["pointerdown", "mousedown", "mouseup", "click", "dblcli
             bar.style.cssText = "display:flex;gap:4px;align-items:center;";
             const name = document.createElement("b"); name.textContent = role.name || `角色 ${index + 1}`; name.style.flex = "1";
             for (const [text, action] of [["↑", () => move(index, -1)], ["↓", () => move(index, 1)],
-                ["复制", () => { if (roles.length < 6) { roles.splice(index + 1, 0, JSON.parse(JSON.stringify(role))); render(); persist(); } }],
+                ["复制", () => { if (roles.length < characterLimit(node)) { roles.splice(index + 1, 0, JSON.parse(JSON.stringify(role))); render(); persist(); } }],
                 ["删除", () => { roles.splice(index, 1); render(); persist(); }]]) {
                 const button = document.createElement("button"); button.textContent = text; button.onclick = action; bar.append(button);
             }
@@ -241,18 +402,18 @@ for (const eventName of ["pointerdown", "mousedown", "mouseup", "click", "dblcli
                 checkbox("启用", role.enabled !== false, value => { role.enabled = value; persist(); }),
                 checkbox("由 AI 决定位置", role.ai_choice !== false, value => { role.ai_choice = value; render(); persist(); }),
             );
-            card.append(pos, neg, toggles, gridFor(role)); cards.append(card);
+            card.append(pos, neg, toggles, positionPad(role)); cards.append(card);
         });
         const size = linkedCoreSize(node);
         if (!roles.length) {
             const empty = document.createElement("div");
-            empty.textContent = "点击“添加角色”开始；V4/V4.5 最多支持 6 个角色。";
+            empty.textContent = "点击“添加角色”开始；V5 最多 32 个，V4/V4.5 最多 6 个。";
             empty.style.cssText = "padding:12px;color:#aaa;text-align:center;"; cards.append(empty);
         }
         requestAnimationFrame(() => { root.scrollTop = Math.min(scrollTop, Math.max(0, root.scrollHeight - root.clientHeight)); });
     }
 
-    add.onclick = () => { if (roles.length < 6) { roles.push(defaultRole(roles.length)); render(); persist(); } };
+    add.onclick = () => { if (roles.length < characterLimit(node)) { roles.push(defaultRole(roles.length)); render(); persist(); } };
     const originalResize = node.onResize;
     node.onResize = function(size) {
         originalResize?.call(this, size); updateViewport();
@@ -267,7 +428,7 @@ for (const eventName of ["pointerdown", "mousedown", "mouseup", "click", "dblcli
     node.onDrawForeground = function(ctx) {
         originalDraw?.call(this, ctx);
         const size = linkedCoreSize(node);
-        const marker = size ? size.join("x") : "none";
+        const marker = `${size ? size.join("x") : "none"}:${linkedModel(node) || "none"}`;
         if (marker !== previousSize) { previousSize = marker; render(); }
     };
     setTimeout(() => {

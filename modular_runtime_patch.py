@@ -4,6 +4,8 @@ from . import modular_nodes
 
 
 INPAINT_MODELS = {
+    "nai-diffusion-5-curated": "nai-diffusion-4-5-curated-inpainting",
+    "nai-diffusion-5-full": "nai-diffusion-5-full-inpainting",
     "nai-diffusion-4-5-full": "nai-diffusion-4-5-full-inpainting",
     "nai-diffusion-4-5-curated": "nai-diffusion-4-5-curated-inpainting",
     "nai-diffusion-4-full": "nai-diffusion-4-full-inpainting",

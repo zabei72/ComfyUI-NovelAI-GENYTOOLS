@@ -18,7 +18,7 @@ from .full_nodes import (
     NAISketch,
     NAITagSuggestions,
 )
-from .modular_models import clone_pipe
+from .modular_models import capabilities, clone_pipe
 from .modular_nodes import (
     CATEGORY_GENERATE,
     CATEGORY_PROMPT,
@@ -46,12 +46,15 @@ class NAIEnhanceModular:
             "positive": ("NAI_POSITIVE_PROMPT",), "negative": ("NAI_NEGATIVE_PROMPT",),
             "core_settings": ("NAI_CORE_SETTINGS",), "advanced_settings": ("NAI_ADVANCED_SETTINGS",),
             "mode": (["简化强度", "高级参数"], {"default": "简化强度"}),
-            "magnitude": ("INT", {"default": 3, "min": 1, "max": 5, "display": "slider"}),
-            "strength": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01, "display": "slider"}),
+            "magnitude": ("INT", {"default": 2, "min": 1, "max": 5, "display": "slider"}),
+            "strength": ("FLOAT", {"default": 0.4, "min": 0.0, "max": 1.0, "step": 0.01, "display": "slider"}),
             "noise": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "display": "slider"}),
             "upscale_percent": ("INT", {"default": 100, "min": 100, "max": 200, "step": 5, "display": "slider"}),
             "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFF}),
             "max_anlas": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 100000.0}),
+            "enhance_scale": ([
+                "1×", "1.5×", "2×", "Max✨（仅 V5）", "普通缩放",
+            ], {"default": "1×"}),
         }}
 
     RETURN_TYPES = ("IMAGE", "STRING", "STRING")
@@ -62,14 +65,30 @@ class NAIEnhanceModular:
     def IS_CHANGED(cls, **_kwargs): return float("nan")
 
     def run(self, image, nai_pipe, positive, negative, core_settings, advanced_settings,
-            mode, magnitude, strength, noise, upscale_percent, seed, max_anlas):
+            mode, magnitude, strength, noise, upscale_percent, seed, max_anlas,
+            enhance_scale="普通缩放"):
         array = _single_image(image)
         if mode == "简化强度":
             strength, noise = self.LEVELS[int(magnitude) - 1]
         core = deepcopy(core_settings)
-        core["width"] = max(64, int(round(array.shape[1] * upscale_percent / 100 / 64)) * 64)
-        core["height"] = max(64, int(round(array.shape[0] * upscale_percent / 100 / 64)) * 64)
-        return _generate(nai_pipe, core, advanced_settings, positive, negative,
+        advanced = deepcopy(advanced_settings)
+        advanced["enhance_request"] = True
+        if enhance_scale == "Max✨（仅 V5）":
+            if not capabilities(nai_pipe.get("model", ""))["max_enhance"]:
+                raise ValueError("Max Enhance 仅支持 NovelAI Diffusion V5。")
+            core["width"], core["height"] = int(array.shape[1]), int(array.shape[0])
+            advanced["upscaled_enhance"] = True
+        elif enhance_scale in {"1×", "1.5×", "2×"}:
+            factor = {"1×": 1.0, "1.5×": 1.5, "2×": 2.0}[enhance_scale]
+            width = int(array.shape[1] * factor)
+            height = int(array.shape[0] * factor)
+            if width * height > 3_145_728:
+                raise ValueError("该 Enhance 倍率会超过官网 3,145,728 像素上限。")
+            core["width"], core["height"] = width, height
+        else:
+            core["width"] = max(64, int(round(array.shape[1] * upscale_percent / 100 / 64)) * 64)
+            core["height"] = max(64, int(round(array.shape[0] * upscale_percent / 100 / 64)) * 64)
+        return _generate(nai_pipe, core, advanced, positive, negative,
                          seed, 1, max_anlas, "img2img", array, None, strength, noise)
 
 

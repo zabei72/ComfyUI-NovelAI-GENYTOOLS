@@ -11,7 +11,8 @@ const LABELS = {
     guidance: "提示词引导强度", sampler: "采样器", noise_schedule: "噪声调度",
     cfg_rescale: "CFG 引导修正", cfg_delay: "CFG 延迟", decrisper: "Decrisper 去锐化",
     smea_mode: "SMEA 模式", dynamic_thresholding: "动态阈值",
-    add_quality_tags: "自动添加质量标签", uc_preset: "不良内容预设",
+    add_quality_tags: "自动添加质量标签", quality_preset: "质量标签预设",
+    transparent_background: "V5 原生 Alpha 透明背景", uc_preset: "不良内容预设",
     model_mode: "模型数据模式", normalize_vibes: "自动归一化 Vibe 强度",
     image_format: "返回图片格式", roles_json: "角色分区数据",
     vibe_file: "Vibe 历史文件", bundle_item: "Bundle 项目（全部/名称/序号）",
@@ -23,7 +24,8 @@ const LABELS = {
     reference_type: "精准参考类型", fidelity: "忠实度", seed: "随机种子",
     image_count: "一次生成张数", max_anlas: "本次最大 Anlas（0=不限）",
     noise: "附加噪声", size_mode: "尺寸策略", add_original_image: "按官网方式回贴原图未遮罩区域",
-    mode: "参数模式", magnitude: "增强幅度", upscale_percent: "增强时缩放比例",
+    mode: "参数模式", magnitude: "增强幅度", upscale_percent: "旧版自定义 Enhance 缩放百分比",
+    enhance_scale: "Enhance 模式",
     variation_count: "变体数量", source_image: "原始小图", upscaled_image: "本地放大图",
     tile_width: "图块宽度（0=跟随原图）", tile_height: "图块高度（0=跟随原图）",
     overlap_x: "横向重叠", overlap_y: "纵向重叠", blend_width: "融合带宽度",
@@ -84,10 +86,13 @@ function capabilityBadge(node) {
         let value = model ? `兼容：${model}` : "等待连接模型";
         let bad = false;
         if (type === "NAICharacterRegionEditorV2" && model && /V3/.test(model)) {
-            value = "不兼容：角色分区需要 V4/V4.5"; bad = true;
+            value = "不兼容：角色分区需要 V4/V4.5/V5"; bad = true;
         }
         if (type === "NAIPreciseReferenceApplyV2" && model && !/V4\.5/.test(model)) {
             value = "不兼容：精准参考需要 V4.5"; bad = true;
+        }
+        if (type === "NAIVibeFileLoaderV2" && model && /V5/.test(model)) {
+            value = "不兼容：V5 首发尚无 Vibe Transfer"; bad = true;
         }
         badge.value = value;
         this.color = bad ? "#8b2f2f" : undefined;

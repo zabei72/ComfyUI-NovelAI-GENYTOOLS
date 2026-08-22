@@ -17,6 +17,7 @@ from .nai_client import (
     build_generation_payload,
     image_to_png,
     suppress_chroma_speckles,
+    upscale_price,
 )
 from .nai_models import (
     DEFAULT_NEGATIVE,
@@ -525,15 +526,21 @@ class NAIEmotion:
 
 class NAIOfficialUpscale:
     @classmethod
-    def INPUT_TYPES(cls): return {"required": {"image": ("IMAGE",), "scale": (["2×", "4×"], {"default": "4×"})}}
+    def INPUT_TYPES(cls): return {"required": {
+        "image": ("IMAGE",),
+        "scale": (["新版固定 2×（按输入像素计费）"], {"default": "新版固定 2×（按输入像素计费）"}),
+    }}
     RETURN_TYPES = ("IMAGE", "STRING"); RETURN_NAMES = ("image", "stats")
     FUNCTION = "upscale"; CATEGORY = CATEGORY_TOOLS
     @classmethod
     def IS_CHANGED(cls, **_kwargs): return float("nan")
     def upscale(self, image, scale):
-        factor = 2 if scale == "2×" else 4
-        output = _client().upscale(_single_image(image), factor)
-        return _images_tensor([output]), f"官方放大 {factor}×；输出 {output.shape[1]}×{output.shape[0]}"
+        source = _single_image(image)
+        cost = upscale_price(source.shape[1], source.shape[0])
+        output = _client().upscale(source)
+        return _images_tensor([output]), (
+            f"新版官方放大 2×；预计 {cost} Anlas；输出 {output.shape[1]}×{output.shape[0]}"
+        )
 
 
 class NAIPromptProcessor:

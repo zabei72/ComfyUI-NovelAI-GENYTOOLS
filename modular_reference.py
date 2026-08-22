@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 from .feature_cache import get_vibe, put_vibe, vibe_key
-from .modular_models import V4_MODELS, V45_MODELS, clone_pipe, resolve_model
+from .modular_models import V4_MODELS, V45_MODELS, capabilities, clone_pipe, resolve_model
 from .modular_nodes import (
     CATEGORY_GENERATE,
     CATEGORY_REFERENCE,
@@ -71,14 +71,16 @@ class NAICharacterRegionEditor:
 
     def apply(self, nai_pipe, core_settings, roles_json):
         pipe = clone_pipe(nai_pipe)
-        if resolve_model(pipe["model"]) not in V4_MODELS:
-            raise ValueError("角色分区仅支持 V4 和 V4.5 模型。")
+        caps = capabilities(pipe["model"])
+        if not caps["characters"]:
+            raise ValueError("角色分区仅支持 V4、V4.5 和 V5 模型。")
         try:
             roles = json.loads(roles_json or "[]")
         except Exception as exc:
             raise ValueError("角色分区数据损坏，请在节点中重新编辑角色。") from exc
-        if not isinstance(roles, list) or len(roles) > 6:
-            raise ValueError("一个角色分区节点最多允许 6 个角色。")
+        max_characters = int(caps["max_characters"])
+        if not isinstance(roles, list) or len(roles) > max_characters:
+            raise ValueError(f"所选模型最多允许 {max_characters} 个角色提示。")
         characters, warnings = [], []
         for role in roles:
             if not isinstance(role, dict) or not role.get("enabled", True):
@@ -86,19 +88,22 @@ class NAICharacterRegionEditor:
             ai_choice = bool(role.get("ai_choice", True))
             row = max(0, min(4, int(role.get("row", 2))))
             col = max(0, min(4, int(role.get("col", 2))))
+            x = max(0.0, min(1.0, float(role.get("x", (col + 0.5) / 5.0))))
+            y = max(0.0, min(1.0, float(role.get("y", (row + 0.5) / 5.0))))
             characters.append({
                 "prompt": str(role.get("positive", "")),
                 "negative_prompt": str(role.get("negative", "")),
                 "enabled": True,
                 "ai_choice": ai_choice,
-                "x": (col + 0.5) / 5.0,
-                "y": (row + 0.5) / 5.0,
+                "x": x,
+                "y": y,
             })
             if len(roles) == 1 and not ai_choice:
                 warnings.append("单角色手动位置仅作为轻微位置引导")
         pipe["characters"] = characters
         width, height = int(core_settings["width"]), int(core_settings["height"])
-        summary = f"{len(characters)} 个角色｜画布 {width}×{height}｜官方 5×5 网格"
+        position_mode = "自由坐标" if caps["freeform_character_position"] else "兼容坐标"
+        summary = f"{len(characters)} 个角色｜画布 {width}×{height}｜{position_mode}"
         if warnings:
             summary += "｜" + "；".join(warnings)
         return pipe, len(characters), summary
@@ -129,6 +134,8 @@ class NAIVibeFileLoader:
         strength = _validated_vibe_strength(strength)
         if not enabled:
             return pipe, "Vibe 已禁用"
+        if not capabilities(pipe["model"])["vibes"]:
+            raise ValueError("V5 首发版本尚不支持 Vibe Transfer；请改用 V4.5/V4/V3。")
         if pipe.get("precise_references"):
             raise ValueError("Vibe 与精准参考不能同时使用。")
         items = select_vibes(vibe_file, bundle_item, information_extracted, strength, pipe["model"])
@@ -170,6 +177,8 @@ class NAIImageVibeEncoder:
                force_reencode=False, mask=None, unique_id=None):
         pipe = clone_pipe(nai_pipe)
         strength = _validated_vibe_strength(strength)
+        if not capabilities(pipe["model"])["vibes"]:
+            raise ValueError("V5 首发版本尚不支持 Vibe 编码；本次未发送付费请求。")
         if pipe.get("precise_references"):
             raise ValueError("Vibe 与精准参考不能同时使用。")
         if len(pipe["vibes"]) >= 16:

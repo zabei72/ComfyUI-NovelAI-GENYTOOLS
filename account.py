@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import threading
 import time
+import math
 from typing import Callable
 
 import requests
@@ -54,6 +55,38 @@ class AccountCache:
         raise NovelAIError("无法读取 NovelAI 订阅和积分信息。") from last_error
 
 
+def normalize_opus_usage(payload: dict) -> dict:
+    """Normalize the V5 Opus allowance using NovelAI's current web formulas."""
+    usage = payload.get("usage")
+    if not isinstance(usage, dict) or "percent" not in usage:
+        return {"available": False}
+    try:
+        raw_percent = float(usage.get("percent", 0) or 0)
+    except (TypeError, ValueError):
+        return {"available": False}
+    is_negative = bool(usage.get("isNegative", usage.get("is_negative", False)))
+    percent = 0.0 if is_negative else max(0.0, raw_percent)
+    seconds = usage.get("timeUntilNextPercent", usage.get("time_until_next_percent"))
+    try:
+        seconds = float(seconds)
+    except (TypeError, ValueError):
+        seconds = 0.0
+    refill_percent = round(86400.0 / seconds, 1) if seconds > 0 else 0.0
+
+    def official_image_estimate(value: float) -> int:
+        # JavaScript Math.round for the non-negative values used by NovelAI.
+        return int(math.floor(17.3 * value + 0.5))
+
+    return {
+        "available": True,
+        "percent": percent,
+        "remaining_images": official_image_estimate(percent),
+        "refill_percent_per_day": refill_percent,
+        "refill_images_per_day": official_image_estimate(refill_percent),
+        "is_negative": is_negative,
+    }
+
+
 def normalize_subscription(payload: dict) -> dict:
     steps = payload.get("trainingStepsLeft") or payload.get("training_steps_left") or {}
     subscription = int(
@@ -72,4 +105,5 @@ def normalize_subscription(payload: dict) -> dict:
         "total_anlas": total,
         "updated_at": int(time.time()),
         "summary": f"订阅：{tier}｜订阅积分：{subscription}｜付费积分：{paid}｜总计：{total}",
+        "opus_usage": normalize_opus_usage(payload),
     }

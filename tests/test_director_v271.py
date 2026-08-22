@@ -1,6 +1,7 @@
 import base64
 import importlib.util
 import io
+import json
 import sys
 import unittest
 import zipfile
@@ -99,24 +100,32 @@ class DirectorV271Tests(unittest.TestCase):
 
 
 class UpscaleV272Tests(unittest.TestCase):
-    def test_832_by_1216_is_allowed_by_official_pixel_limit(self):
+    def test_current_upscale_uses_v5_fixed_2x_multipart_protocol(self):
         session = RecordingSession()
         client = nai_client.NovelAIClient(lambda: "test-token", session=session)
-        client.upscale(np.zeros((1216, 832, 3), np.float32), 4)
+        client.upscale(np.zeros((1216, 832, 3), np.float32))
         url, request = session.calls[0]
         self.assertEqual(url, nai_client.UPSCALE_ENDPOINT)
-        self.assertEqual(request["json"]["width"], 832)
-        self.assertEqual(request["json"]["height"], 1216)
-        self.assertEqual(request["json"]["scale"], 4)
+        self.assertEqual(url, "https://image.novelai.net/ai/upscale")
+        payload = json.loads(request["files"]["request"][1])
+        self.assertEqual(payload, {
+            "image": "image",
+            "model": "nai-diffusion-5-curated",
+            "declared_blur_sigma": 0,
+        })
+        self.assertIn("image", request["files"])
+        self.assertEqual(nai_client.upscale_price(832, 1216), 1)
 
-    def test_upscale_uses_total_pixels_not_individual_side_length(self):
+    def test_upscale_price_uses_current_pixel_tiers(self):
         session = RecordingSession()
         client = nai_client.NovelAIClient(lambda: "test-token", session=session)
-        client.upscale(np.zeros((2048, 512, 3), np.float32), 2)
+        client.upscale(np.zeros((2048, 512, 3), np.float32))
         self.assertEqual(len(session.calls), 1)
-
-        with self.assertRaisesRegex(nai_client.NovelAIError, "1,048,576"):
-            client.upscale(np.zeros((1024, 1025, 3), np.float32), 4)
+        self.assertEqual(nai_client.upscale_price(1024, 1025), 2)
+        self.assertEqual(nai_client.upscale_price(1200, 1800), 3)
+        self.assertEqual(nai_client.upscale_price(1536, 2048), 4)
+        with self.assertRaisesRegex(nai_client.NovelAIError, "3,145,728"):
+            client.upscale(np.zeros((1537, 2048, 3), np.float32))
         self.assertEqual(len(session.calls), 1)
 if __name__ == "__main__":
     unittest.main()

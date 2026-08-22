@@ -24,10 +24,26 @@ class ModularV2SafetyTests(unittest.TestCase):
         result = account.normalize_subscription({
             "tier": 4,
             "trainingStepsLeft": {"fixedTrainingStepsLeft": 123, "purchasedTrainingSteps": 45},
+            "usage": {"percent": 100, "timeUntilNextPercent": 6048, "isNegative": False},
         })
         self.assertEqual(result["tier"], "Opus")
         self.assertEqual(result["total_anlas"], 168)
         self.assertIn("总计：168", result["summary"])
+        self.assertEqual(result["opus_usage"]["remaining_images"], 1730)
+        self.assertEqual(result["opus_usage"]["refill_percent_per_day"], 14.3)
+        self.assertEqual(result["opus_usage"]["refill_images_per_day"], 247)
+
+    def test_v5_opus_usage_card_is_conditional(self):
+        script = (ROOT / "web/js/settings.js").read_text(encoding="utf-8")
+        self.assertIn('startsWith("V5 ")', script)
+        self.assertIn('computeSize: width => visible ?', script)
+        self.assertIn("node.addCustomWidget(cardWidget)", script)
+        self.assertIn("liteGraph.WIDGET_BGCOLOR", script)
+        self.assertIn("liteGraph.WIDGET_OUTLINE_COLOR", script)
+        self.assertIn("remaining_images", script)
+        self.assertIn("refill_percent_per_day", script)
+        self.assertNotIn("#21172a", script)
+        self.assertNotIn("#c9e51c", script)
 
     def test_corrupt_or_empty_vibe_upload_is_rejected(self):
         with self.assertRaises(ValueError):
@@ -40,7 +56,7 @@ class ModularV2SafetyTests(unittest.TestCase):
         scale = PKG.NODE_CLASS_MAPPINGS["NAIOfficialUpscaleV2"].INPUT_TYPES()["required"]["scale"][0]
         models = PKG.NODE_CLASS_MAPPINGS["NAIModelLoaderV2"].INPUT_TYPES()["required"]["model"][0]
         self.assertIn("开心", emotion)
-        self.assertEqual(scale, ["2×", "4×"])
+        self.assertEqual(scale, ["新版固定 2×（按输入像素计费）"])
         self.assertIn("V4.5 完整版", models)
 
     def test_character_limit_and_disabled_roles(self):
@@ -163,4 +179,3 @@ class ModularV2SafetyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
