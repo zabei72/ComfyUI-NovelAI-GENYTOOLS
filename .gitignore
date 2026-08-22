@@ -15,3 +15,6 @@ api-key.txt
 
 # Local browser/tool request payloads
 webbridge-req-*.json
+.uv-cache/
+.uv-tools/
+.uv-bin/

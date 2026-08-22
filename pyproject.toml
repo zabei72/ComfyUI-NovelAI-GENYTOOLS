@@ -1,9 +1,23 @@
 [project]
-name = "comfyui-novelai-GENYTOOLS"
+name = "novelai-genytools"
 version = "3.0.2"
-description = "Modular NovelAI generation, references, detail repair, Director Tools and tiled upscale nodes for ComfyUI"
+description = "NovelAI V5 generation, refinement, references, Director Tools and tiled upscale nodes for ComfyUI"
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
-dependencies = ["requests>=2.31.0", "Pillow>=9.5.0", "numpy>=1.23.0", "msgpack>=1.0.7"]
+dependencies = [
+    "requests>=2.31.0",
+    "Pillow>=9.5.0",
+    "numpy>=1.23.0",
+    "msgpack>=1.0.7",
+]
+
+[project.urls]
+Repository = "https://github.com/XTOGENY/ComfyUI-NovelAI-GENYTOOLS"
+"Bug Tracker" = "https://github.com/XTOGENY/ComfyUI-NovelAI-GENYTOOLS/issues"
+
+[tool.comfy]
+PublisherId = "geny"
+DisplayName = "NovelAI GENYTOOLS"
 
 [tool.setuptools]
 py-modules = []

@@ -1,0 +1,6 @@
+tests/
+scripts/
+*.orig
+__pycache__/
+*.py[cod]
+.pytest_cache/
