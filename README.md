@@ -6,7 +6,7 @@
 
 这是项目的首次公开发布，本文档集中介绍当前可用功能与使用方式。
 
-现已支持 **NovelAI Diffusion V5 Curated / Full**；为获得更好的节点界面显示效果，建议开启 **ComfyUI Node 2.0**。
+现已支持 **NovelAI Diffusion V5 Curated / Full**，包括 Standard / Light 质量模式、Anime / Furry 数据集、透明背景、最多 32 个角色与自由定位、自动 `teXt:` 文字块、Max✨ Enhance 和 Opus 免费生成额度显示。V5 当前不支持 Vibe Transfer 与精准参考，插件会在发送请求前明确提示。为获得更好的节点界面显示效果，建议开启 **ComfyUI Node 2.0**。
 
 > 本项目是社区开发的非官方 ComfyUI 扩展，与 NovelAI 官方无隶属关系。调用 NovelAI API 需要用户自己的 Persistent API Token；生成、编码、增强和部分编辑操作可能消耗 Anlas。
 
@@ -15,7 +15,7 @@
 - **ComfyUI 原生模块化设计**：工作流结构接近 `模型加载器 → LoRA/参考 → KSampler`，模型、提示词、参数和参考图均可独立复用。
 - **中文节点与参数界面**：常用选项、错误说明、费用统计和节点名称均为中文。
 - **覆盖常用 NovelAI 生图能力**：文生图、图生图、局部重绘、角色分区、Vibe Transfer、精准参考、Enhance、Variations 和 Director Tools。
-- **角色分区编辑器**：V4/V4.5 最多添加 6 个角色，可分别设置正负提示词，让 AI 决定位置或通过 5×5 网格手动布局。
+- **角色分区编辑器**：V5 最多添加 32 个角色并支持连续自由坐标；V4/V4.5 最多 6 个角色并使用 5×5 网格。每个角色都可分别设置正负提示词或交给 AI 决定位置。
 - **Vibe 完整工作流**：支持图片编码、多个 Vibe 串联、本地 Vibe/Bundle 加载、预览和文件保存。
 - **面向大图的分块精修**：先在本地放大，再把画面分块交给 NovelAI 重绘，使用重叠区域、余弦羽化、稳定 Seed 和缓存恢复完成拼接。
 - **批量与参数研究工具**：逐条替换提示词生成同风格系列图片，或生成带标签的 XY 参数对比图。
@@ -25,18 +25,18 @@
 
 ### 模型、提示词与生成参数
 
-- `NAI 模型加载器`：选择 V4.5 Full/Curated、V4 Full/Curated、Anime V3 或 Furry V3，输出可继续串联的 `NAI_PIPE`；节点可显示订阅和 Anlas 余额。
+- `NAI 模型加载器`：选择 V5 Full/Curated、V4.5 Full/Curated、V4 Full/Curated、Anime V3 或 Furry V3，输出可继续串联的 `NAI_PIPE`。节点可显示订阅与 Anlas 余额；选择 V5 时还会显示 Opus 免费额度、估算剩余张数和每日恢复速度。
 - `NAI 正面提示词` / `NAI 负面提示词`：使用不同端口类型，避免把正负提示词接反。
 - `NAI 正面提示词拼接` / `NAI 负面提示词拼接`：把人物、服装、场景、画风等文本模块组合起来。
-- `NAI 正面提示词处理器` / `NAI 负面提示词处理器`：处理随机化、Prompt Chunks、强调和文本片段。
+- `NAI 正面提示词处理器` / `NAI 负面提示词处理器`：处理随机化、Prompt Chunks、强调和文本片段；V5 会为引号中的文字自动生成官方 `teXt:` 文本块，并避免重复处理已手写的文本块。
 - `NAI 核心参数`：设置分辨率、宽高、Steps、Guidance、采样器和噪声调度。
-- `NAI 高级参数`：设置 CFG Rescale、CFG Delay、Decrisper、SMEA、动态阈值、质量标签、UC 预设、数据集模式、Vibe 归一化和输出格式。
+- `NAI 高级参数`：设置 CFG Rescale、CFG Delay、Decrisper、SMEA、动态阈值、质量标签、UC 预设、数据集模式、透明背景、Vibe 归一化和输出格式；V5 支持 Standard / Light / 关闭质量标签以及 Anime / Furry 模式。
 
 ### 文生图、图生图与局部重绘
 
 - `NAI 文生图采样器`：使用模块化模型管线、正负提示词和参数卡生成图片。
 - `NAI 图生图采样器`：接收 ComfyUI `IMAGE`，通过 Strength 与 Noise 控制保留原图和重新构图的程度。
-- `NAI 局部重绘采样器`：接收 `IMAGE + MASK`，使用 NovelAI Inpainting 模型与官方局部重绘请求结构；未遮罩区域在回贴时保留原图。
+- `NAI 局部重绘采样器`：接收 `IMAGE + MASK`，使用 NovelAI Inpainting 模型与官方局部重绘请求结构；未遮罩区域在回贴时保留原图。V5 Full 使用原生 V5 Inpainting；V5 Curated 当前按官网行为使用 V4.5 Curated Inpainting，因此该模式最多保留 6 个角色。
 - 单次生成张数支持 **1–4 张**，与 NovelAI 单次请求上限一致。
 - 采样器返回标准 ComfyUI `IMAGE` 批次、实际 Seed 列表以及费用和调用统计。
 
@@ -48,7 +48,7 @@ NAI 核心参数 ─────────────────────
 NAI 高级参数 ─────────────────────────────────┘
 ```
 
-### V4/V4.5 角色分区
+### V5 与 V4/V4.5 角色分区
 
 `NAI 角色分区编辑器`可以直接插入模型管线：
 
@@ -58,12 +58,12 @@ NAI 模型加载器 → NAI 角色分区编辑器 → NAI 文生图/图生图采
                     NAI 核心参数
 ```
 
-- 一个节点最多添加 6 个角色。
+- V5 一个节点最多添加 32 个角色；V4/V4.5 最多添加 6 个角色。
 - 每个角色拥有独立的正面提示词、负面提示词和启用开关。
-- 可以选择“由 AI 决定位置”，也可以在 5×5 网格中手动指定角色中心位置。
-- 网格会读取核心参数的宽高，以横图、竖图或方图的真实比例显示。
+- 可以选择“由 AI 决定位置”；V5 手动位置使用连续自由坐标，V4/V4.5 仍使用 5×5 网格中心点。
+- 位置编辑器会读取核心参数的宽高，以横图、竖图或方图的真实比例显示。
 - 角色顺序、提示词和位置会随工作流保存，但不会保存 Token。
-- 角色分区仅适用于 V4/V4.5 模型。
+- 角色分区适用于 V5 与 V4/V4.5 模型；V5 Curated 局部重绘因模型回退限制为最多 6 个角色。
 
 ### Vibe Transfer 与精准参考
 
@@ -71,7 +71,7 @@ NAI 模型加载器 → NAI 角色分区编辑器 → NAI 文生图/图生图采
 - `NAI Vibe 文件加载器`：加载 `.naiv4vibe` 或 `.naiv4vibeBundle`，像 LoRA 加载器一样连续串联多个 Vibe。
 - `NAI Vibe 文件保存器`：保存当前管线中的 Vibe；单个导出为 `.naiv4vibe`，多个自动导出为 `.naiv4vibeBundle`。
 - `NAI 精准参考应用器`：V4.5 可使用角色、风格或角色与风格参考，并设置 Strength 与 Fidelity。
-- Vibe 与精准参考遵循 NovelAI 模型能力限制，互斥组合会在发送请求前给出中文错误，不会静默忽略。
+- Vibe 与精准参考遵循 NovelAI 模型能力限制。NovelAI 当前尚未向 V5 开放这两项能力；插件会在发送付费请求前给出中文错误，不会静默忽略参数或自动更换模型。
 
 ```text
 NAI 模型加载器 → Vibe 文件加载器 → Vibe 文件加载器 → 采样器
@@ -95,7 +95,7 @@ NAI 模型加载器 → 精准参考应用器 → 采样器
 - 每个图块使用稳定派生 Seed，重复运行能够复现。
 - 每块完成后写入缓存；网络中断或手动停止后，重新运行只补缺失图块。
 - 支持彩色噪点抑制，降低低 Noise 重绘时出现的零星彩色像素。
-- 可连接角色分区、Vibe 或精准参考管线。
+- 可连接角色分区、Vibe 或精准参考管线；其中 Vibe 与精准参考仅用于当前支持它们的模型，不能与 V5 组合。
 
 ```text
 原始小图 ───────────────────────────────────┐
@@ -107,7 +107,7 @@ NAI 模型管线 + 正负提示词 + 参数卡 ─────────┤→
 
 ### Enhance、Variations 与 Director Tools
 
-- `NAI Enhance 增强`：按 NovelAI Enhance 逻辑重新处理输入图并增强细节，可选择简化 Magnitude 或高级 Strength/Noise 控制。
+- `NAI Enhance 增强`：按 NovelAI Enhance 逻辑重新处理输入图并增强细节，支持 1×、1.5×、2× 与 V5 Max✨，可选择简化 Magnitude 或高级 Strength/Noise 控制。
 - `NAI 图片变体`：基于输入图生成多个可复现的变化版本。
 - `NAI 移除背景`：输出背景处理结果。
 - `NAI 清理杂物`：清理画面中的杂物，可配置是否保留文字气泡。
@@ -115,7 +115,7 @@ NAI 模型管线 + 正负提示词 + 参数卡 ─────────┤→
 - `NAI 转换草图`：将输入图转换成草图。
 - `NAI 自动上色`：为线稿或草图自动上色，支持提示词与 Defry。
 - `NAI 修改表情`：选择目标表情、强度并附加提示词。
-- `NAI 官方放大`：调用 NovelAI 官方 2×/4× 放大接口，并按官方总像素限制验证输入。
+- `NAI 官方放大`：调用 NovelAI 当前固定 2× 的 V5 Curated 放大接口；费用按输入像素分为 1/2/3/4 Anlas，最大输入为 3,145,728 像素。旧工作流中的 4× 选项会明确迁移到当前 2× 行为。
 - `NAI 标签建议`：获取提示词标签建议。
 
 ### 批量任务与 XY 参数对比
@@ -137,7 +137,7 @@ NAI 模型管线 + 正负提示词 + 参数卡 ─────────┤→
 
 ### 图片保存与元数据
 
-- `NAI 图片保存器`可以真正保存 PNG 或 WebP，不受 ComfyUI 原生 Save Image 固定 PNG 的限制。
+- `NAI 图片保存器`可以真正保存 PNG 或 WebP，不受 ComfyUI 原生 Save Image 固定 PNG 的限制；V5 透明背景 PNG 会保留 RGBA Alpha 通道。
 - PNG 写入 NovelAI 风格的 iTXt 元数据；WebP 写入对应 EXIF/XMP 数据。
 - 可保存提示词、UC、模型、Seed、采样器、角色、Vibe 和生成参数。
 - `NAI 图片元数据读取`可以读取本节点保存的图片以及兼容的 NovelAI 图片信息。
@@ -145,11 +145,14 @@ NAI 模型管线 + 正负提示词 + 参数卡 ─────────┤→
 
 ## 模型能力说明
 
-| 模型 | 角色分区 | Vibe | 精准参考 | SMEA / 动态阈值 |
-| --- | :---: | :---: | :---: | :---: |
-| V4.5 Full / Curated | ✅ | ✅ | ✅ | — |
-| V4 Full / Curated | ✅ | ✅ | — | — |
-| Anime V3 / Furry V3 | — | ✅ | — | ✅ |
+| 模型 | 角色分区 | Vibe | 精准参考 | 透明背景 | Max✨ Enhance | SMEA / 动态阈值 |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| V5 Full / Curated | ✅（最多 32 个） | — | — | ✅ | ✅ | — |
+| V4.5 Full / Curated | ✅（最多 6 个） | ✅ | ✅ | — | — | — |
+| V4 Full / Curated | ✅（最多 6 个） | ✅ | — | — | — | — |
+| Anime V3 / Furry V3 | — | ✅ | — | — | — | ✅ |
+
+V5 Full 支持原生 V5 局部重绘；V5 Curated 当前使用 V4.5 Curated Inpainting，因此 V5 Curated 局部重绘最多支持 6 个角色。Opus 订阅在普通分辨率、最多 28 Steps 的 V5 生成中可使用会自动恢复的免费额度，额度耗尽后仍可消耗 Anlas 继续生成。
 
 不兼容的模型与参数组合会在 API 调用前停止并给出中文说明，不会自动换模型或静默删除参数。
 
@@ -171,7 +174,7 @@ pip install -r ComfyUI/custom_nodes/ComfyUI-NovelAI-GENYTOOLS/requirements.txt
 
 ```powershell
 cd ComfyUI/custom_nodes
-git clone https://github.com/wu090955/ComfyUI-NovelAI-GENYTOOLS.git
+git clone https://github.com/XTOGENY/ComfyUI-NovelAI-GENYTOOLS.git
 pip install -r ComfyUI-NovelAI-GENYTOOLS/requirements.txt
 ```
 
@@ -212,7 +215,7 @@ Token 只同步到当前 ComfyUI 后端内存，并按照 ComfyUI 设置策略�
 ## 使用提醒
 
 - 只有用户主动执行采样器或付费编辑节点时才会请求 NovelAI API。
-- 图片 Vibe 首次编码、生成、Enhance、Variations、Director Tools 和官方放大可能产生 Anlas 消耗。
+- 图片 Vibe 首次编码、生成、Enhance、Variations、Director Tools 和官方放大可能产生 Anlas 消耗；符合条件的 Opus V5 生成会优先使用免费额度。
 - 批量任务、XY 图和分块放大会产生多次 API 请求，建议开启缓存并设置费用上限。
 - NovelAI 接口、模型和费用规则可能调整，请以 NovelAI 当前账户界面与官方说明为准。
 
