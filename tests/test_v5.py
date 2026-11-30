@@ -3,6 +3,7 @@ import json
 import unittest
 
 import numpy as np
+import torch
 from PIL import Image
 
 from test_modular_v2 import ADVANCED, CORE, NEGATIVE, PKG, POSITIVE
@@ -39,11 +40,36 @@ class NovelAIV5Tests(unittest.TestCase):
         self.assertTrue(caps["transparency"])
         self.assertTrue(caps["max_enhance"])
         self.assertFalse(caps["vibes"])
-        self.assertFalse(caps["precise"])
+        self.assertTrue(caps["precise"])
         pipe = modular_models.new_pipe("V5 完整版")
         pipe["vibes"] = [{"enabled": True}]
         with self.assertRaisesRegex(ValueError, "V5"):
             modular_models.validate_configuration(pipe, CORE, ADVANCED, "generate")
+
+    def test_precise_reference_sampler_inputs(self):
+        apply = PKG.NODE_CLASS_MAPPINGS["NAIPreciseReferenceApplyV2"]().apply
+        image = torch.ones((1, 64, 64, 3))
+        for model in ("V5 精选版", "V5 完整版"):
+            with self.subTest(model=model):
+                pipe, _ = apply(modular_models.new_pipe(model), image, "角色", 2.5, 0.25, True)
+                pipe, _ = apply(pipe, image, "服装（V5）", 1.0, 0.5, True)
+                payload, files, _ = modular_nodes._prepare(pipe, CORE, ADVANCED, POSITIVE, NEGATIVE, 3, 1, "generate")
+                params = payload["parameters"]
+                self.assertEqual(payload["model"], modular_models.MODELS[model])
+                self.assertEqual([x["caption"]["base_caption"] for x in params["director_reference_descriptions"]],
+                                 ["character", "costume"])
+                self.assertEqual(params["director_reference_strength_values"], [2.5, 1.0])
+                self.assertEqual(params["director_reference_secondary_strength_values"], [0.0, 0.0])
+                self.assertNotIn("director_reference_images", params)
+                self.assertEqual(list(files), ["director_ref_0", "director_ref_1"])
+                for ref in params["director_reference_images_cached"]:
+                    self.assertEqual(len(ref["cache_secret_key"]), 64)
+                    with Image.open(io.BytesIO(files[ref["data"]])) as prepared:
+                        self.assertEqual(prepared.size, (1024, 1024))
+                with self.assertRaisesRegex(ValueError, "局部重绘"):
+                    modular_nodes._prepare(pipe, CORE, ADVANCED, POSITIVE, NEGATIVE, 3, 1, "infill")
+        with self.assertRaisesRegex(ValueError, "V5"):
+            apply(modular_models.new_pipe("V4.5 完整版"), image, "服装（V5）", 1, 1, True)
 
     def test_v5_free_coordinates_and_32_character_limit(self):
         editor = modular_reference.NAICharacterRegionEditor()

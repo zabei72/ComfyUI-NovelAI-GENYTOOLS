@@ -98,7 +98,7 @@ def capabilities(model: str) -> dict:
         "v45": model in V45_MODELS,
         "characters": model in CHARACTER_MODELS,
         "vibes": model in V4_MODELS or model in V3_MODELS,
-        "precise": model in V45_MODELS,
+        "precise": model in V45_MODELS or model in V5_MODELS,
         "smea": model in V3_MODELS,
         "dynamic_thresholding": model in V3_MODELS,
         "prompt_mixing": model in V3_MODELS,
@@ -192,7 +192,9 @@ def validate_configuration(pipe: dict, core: dict, advanced: dict, action: str) 
         if not -1.0 <= vibe_strength <= 1.0:
             raise ValueError("Vibe 强度必须在 -1 到 1 之间。")
     if precise and not caps["precise"]:
-        raise ValueError("精准参考仅支持 V4.5 模型。")
+        raise ValueError("精准参考需要 V4.5 或 V5 模型。")
+    if precise and caps["v5"] and action == "infill":
+        raise ValueError("V5 局部重绘暂不支持精准参考。")
     if vibes and not caps["vibes"]:
         raise ValueError("V5 首发版本尚不支持 Vibe Transfer；请使用 V4.5/V4/V3。")
     if vibes and precise:

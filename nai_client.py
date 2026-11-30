@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import io
 import json
+import math
 import os
 import re
 import time
@@ -15,7 +16,7 @@ from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 import numpy as np
 import requests
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageOps
 
 from .nai_models import (
     MODEL_V5_CURATED,
@@ -213,15 +214,25 @@ def prepare_director_image(image: np.ndarray) -> Tuple[str, int, int]:
 
 
 PRECISE_REFERENCE_SIZES = ((1024, 1536), (1536, 1024), (1472, 1472))
+# The V5 client buckets on a 64 px grid with a 1-megapixel budget.
+_V5_PORTRAIT_BUCKETS = [(1024**2 // height // 64 * 64, height)
+                        for height in range(4096, 1023, -64)]
+V5_REFERENCE_SIZES = _V5_PORTRAIT_BUCKETS + [(h, w) for w, h in reversed(_V5_PORTRAIT_BUCKETS[:-1])]
 
 
-def prepare_precise_reference_image(image: np.ndarray) -> bytes:
-    """Match the official client: fit the image on the closest black reference canvas."""
+def prepare_precise_reference_image(image: np.ndarray, v5: bool = False) -> bytes:
+    """Center-crop to a V5 bucket, or pad to a V4.5 reference canvas."""
     array = np.asarray(np.clip(image[..., :3], 0.0, 1.0) * 255.0, dtype=np.uint8)
     if array.ndim != 3 or array.shape[2] != 3 or not array.shape[0] or not array.shape[1]:
         raise NovelAIError("\u7cbe\u51c6\u53c2\u8003\u56fe\u7247\u65e0\u6548\u3002")
     source = Image.fromarray(array, mode="RGB")
     ratio = source.width / source.height
+    if v5:
+        target = min(V5_REFERENCE_SIZES, key=lambda size: abs(math.log(ratio) - math.log(size[0] / size[1])))
+        cropped = ImageOps.fit(source, target, method=Image.Resampling.LANCZOS)
+        buffer = io.BytesIO()
+        cropped.save(buffer, format="PNG")
+        return buffer.getvalue()
     target = min(PRECISE_REFERENCE_SIZES, key=lambda size: abs(size[0] / size[1] - ratio))
     target_width, target_height = target
     scale = min(target_width / source.width, target_height / source.height)
@@ -326,7 +337,9 @@ def build_generation_payload(
     if vibes and not caps["vibes"]:
         raise NovelAIError("V5 首发版本尚不支持 Vibe Transfer。")
     if precise_references and not caps["precise"]:
-        raise NovelAIError("精准参考仅支持 NovelAI V4.5 模型。")
+        raise NovelAIError("精准参考需要 NovelAI V4.5 或 V5 模型。")
+    if precise_references and caps["v5"] and (action == "infill" or model.endswith("-inpainting")):
+        raise NovelAIError("V5 局部重绘暂不支持精准参考。")
     for vibe in vibes:
         try:
             vibe_strength = float(vibe.get("strength", 0.6))
@@ -419,18 +432,30 @@ def build_generation_payload(
     if precise_references:
         descriptions = [str(item.get("description", "character&style")) for item in precise_references]
         reference_fields = []
+        cached_refs = []
         for index, item in enumerate(precise_references):
-            field = f"director_reference_{index}"
-            files[field] = prepare_precise_reference_image(item["image"])
-            reference_fields.append(field)
-        parameters["director_reference_images"] = reference_fields
+            field = f"director_ref_{index}" if caps["v5"] else f"director_reference_{index}"
+            files[field] = prepare_precise_reference_image(item["image"], v5=caps["v5"])
+            if caps["v5"]:
+                encoded = base64.b64encode(files[field]).decode("ascii")
+                cached_refs.append({"cache_secret_key": _image_cache_key(encoded), "data": field})
+            else:
+                if descriptions[index] not in ("character", "style", "character&style"):
+                    raise NovelAIError("所选参考类型需要 V5 模型。")
+                reference_fields.append(field)
+        if caps["v5"]:
+            parameters["director_reference_images_cached"] = cached_refs
+        else:
+            parameters["director_reference_images"] = reference_fields
         parameters["director_reference_descriptions"] = [
             {"caption": {"base_caption": description, "char_captions": []}, "legacy_uc": False}
             for description in descriptions
         ]
         parameters["director_reference_information_extracted"] = [float(item.get("information_extracted", 1.0)) for item in precise_references]
         parameters["director_reference_strength_values"] = [float(item.get("strength", 1.0)) for item in precise_references]
-        parameters["director_reference_secondary_strength_values"] = [1.0 - float(item.get("fidelity", 1.0)) for item in precise_references]
+        parameters["director_reference_secondary_strength_values"] = [
+            0.0 if caps["v5"] else 1.0 - float(item.get("fidelity", 1.0)) for item in precise_references
+        ]
 
     return {"input": effective_prompt, "model": model, "action": action,
             "parameters": parameters, "use_new_shared_trial": True}, files

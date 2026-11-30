@@ -98,9 +98,9 @@ MODEL_MODES = {
 }
 
 CAPABILITIES: Dict[str, Dict[str, bool]] = {
-    MODEL_V5_FULL: dict(v4=True, v5=True, precise=False, characters=True, vibes=False,
+    MODEL_V5_FULL: dict(v4=True, v5=True, precise=True, characters=True, vibes=False,
                         smea=False, dynamic=False, transparency=True, max_enhance=True),
-    MODEL_V5_CURATED: dict(v4=True, v5=True, precise=False, characters=True, vibes=False,
+    MODEL_V5_CURATED: dict(v4=True, v5=True, precise=True, characters=True, vibes=False,
                            smea=False, dynamic=False, transparency=True, max_enhance=True),
     MODEL_V45_FULL: dict(v4=True, v5=False, precise=True, characters=True, vibes=True,
                          smea=False, dynamic=False, transparency=False, max_enhance=False),

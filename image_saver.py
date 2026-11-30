@@ -83,7 +83,7 @@ def _official_comment(
     for key in (
         "params_version", "negative_prompt", "qualityToggle", "ucPreset",
         "image_format", "add_original_image", "image", "mask", "use_coords",
-        "reference_image_multiple_cached", "director_reference_images",
+        "reference_image_multiple_cached", "director_reference_images", "director_reference_images_cached",
     ):
         parameters.pop(key, None)
     vibes = [item for item in clone_pipe(nai_pipe).get("vibes", []) if item.get("enabled", True)]

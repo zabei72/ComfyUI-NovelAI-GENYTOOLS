@@ -21,7 +21,7 @@ const LABELS = {
     include_disabled: "同时保存已禁用 Vibe",
     paid_encode: "允许本次付费编码", force_reencode: "强制重新编码",
     use_cache: "使用缓存", image: "图像", mask: "遮罩",
-    reference_type: "精准参考类型", fidelity: "忠实度", seed: "随机种子",
+    reference_type: "精准参考类型", fidelity: "忠实度（仅 V4.5）", seed: "随机种子",
     image_count: "一次生成张数", max_anlas: "本次最大 Anlas（0=不限）",
     noise: "附加噪声", size_mode: "尺寸策略", add_original_image: "按官网方式回贴原图未遮罩区域",
     mode: "参数模式", magnitude: "增强幅度", upscale_percent: "旧版自定义 Enhance 缩放百分比",
@@ -88,8 +88,8 @@ function capabilityBadge(node) {
         if (type === "NAICharacterRegionEditorV2" && model && /V3/.test(model)) {
             value = "不兼容：角色分区需要 V4/V4.5/V5"; bad = true;
         }
-        if (type === "NAIPreciseReferenceApplyV2" && model && !/V4\.5/.test(model)) {
-            value = "不兼容：精准参考需要 V4.5"; bad = true;
+        if (type === "NAIPreciseReferenceApplyV2" && model && !/V4\.5|V5/.test(model)) {
+            value = "不兼容：精准参考需要 V4.5 或 V5"; bad = true;
         }
         if (type === "NAIVibeFileLoaderV2" && model && /V5/.test(model)) {
             value = "不兼容：V5 首发尚无 Vibe Transfer"; bad = true;

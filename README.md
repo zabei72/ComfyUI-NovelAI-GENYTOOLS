@@ -1,12 +1,19 @@
 # ComfyUI-NovelAI-GENYTOOLS
 
+> **原作声明与致谢**：本仓库基于原作者 **[XTOGENY](https://github.com/XTOGENY)** 的开源项目 **[XTOGENY/ComfyUI-NovelAI-GENYTOOLS](https://github.com/XTOGENY/ComfyUI-NovelAI-GENYTOOLS)** 二次修改与整合，完整保留原作者提交历史与 MIT 协议。
+>
+> **本分支新增与整合内容**：
+> - **NovelAI V5 精准参考支持**：支持 V5 专属参考类型（服装、角色优先同款服装、角色与风格可换装）、V5 分辨率分桶裁剪及 `director_reference_images_cached` 请求结构，并可与角色分区在 `NAI_PIPE` 中串联共用。
+> - **保存到指定目录（`SaveToFolderNAI`）**：支持绝对路径、日期/Seed 占位符、单/双格式及双目录独立保存（PNG 保留 ComfyUI 元数据，JPG/WebP 无元数据）。
+> - **浪白 NovelAI Studio 风格预设（`NAIStylePreset` / `NAIStylePresetImages` / `NAIStylePresetList`）**：自动读取本机浪白 NovelAI Studio 风格库，并在 ComfyUI 节点内直接显示 3×3 缩略图预览。
+
 ![ComfyUI-NovelAI-GENYTOOLS 项目封面](docs/assets/ComfyUI-NovelAI-GENYTOOLS-cover.png)
 
 一个面向 ComfyUI 的 NovelAI 图像生成与编辑节点包。它把 NovelAI 的模型、提示词、生成参数、角色分区、Vibe、精准参考和采样器拆成可自由连接的模块，并补充批量任务、XY 参数对比、分块放大、图片保存和元数据读取能力。
 
 这是项目的首次公开发布，本文档集中介绍当前可用功能与使用方式。
 
-现已支持 **NovelAI Diffusion V5 Curated / Full**，包括 Standard / Light 质量模式、Anime / Furry 数据集、透明背景、最多 32 个角色与自由定位、自动 `teXt:` 文字块、Max✨ Enhance 和 Opus 免费生成额度显示。V5 当前不支持 Vibe Transfer 与精准参考，插件会在发送请求前明确提示。为获得更好的节点界面显示效果，建议开启 **ComfyUI Node 2.0**。
+现已支持 **NovelAI Diffusion V5 Curated / Full**，包括精准参考、Standard / Light 质量模式、Anime / Furry 数据集、透明背景、最多 32 个角色与自由定位、自动 `teXt:` 文字块、Max✨ Enhance 和 Opus 免费生成额度显示。为获得更好的节点界面显示效果，建议开启 **ComfyUI Node 2.0**。
 
 > 本项目是社区开发的非官方 ComfyUI 扩展，与 NovelAI 官方无隶属关系。调用 NovelAI API 需要用户自己的 Persistent API Token；生成、编码、增强和部分编辑操作可能消耗 Anlas。
 
@@ -71,7 +78,8 @@ NAI 模型加载器 → NAI 角色分区编辑器 → NAI 文生图/图生图采
 - `NAI Vibe 文件加载器`：加载 `.naiv4vibe` 或 `.naiv4vibeBundle`，像 LoRA 加载器一样连续串联多个 Vibe。
 - `NAI Vibe 文件保存器`：保存当前管线中的 Vibe；单个导出为 `.naiv4vibe`，多个自动导出为 `.naiv4vibeBundle`。
 - `NAI 精准参考应用器`：V4.5 可使用角色、风格或角色与风格参考，并设置 Strength 与 Fidelity。
-- Vibe 与精准参考遵循 NovelAI 模型能力限制。NovelAI 当前尚未向 V5 开放这两项能力；插件会在发送付费请求前给出中文错误，不会静默忽略参数或自动更换模型。
+- V5 文生图和图生图可参考角色、风格或服装。选择「角色，优先同款服装（V5）」可以同时参考人物和衣着。「角色与风格」默认倾向保留衣着，也可选择「角色与风格，可换装（V5）」。V5 只需调节强度。参考多张图片时，每张图各接一个应用器，沿模型管线串联。
+- V5 局部重绘暂不支持精准参考。各模型的 Vibe 支持情况见下表。
 
 ```text
 NAI 模型加载器 → Vibe 文件加载器 → Vibe 文件加载器 → 采样器
@@ -95,7 +103,7 @@ NAI 模型加载器 → 精准参考应用器 → 采样器
 - 每个图块使用稳定派生 Seed，重复运行能够复现。
 - 每块完成后写入缓存；网络中断或手动停止后，重新运行只补缺失图块。
 - 支持彩色噪点抑制，降低低 Noise 重绘时出现的零星彩色像素。
-- 可连接角色分区、Vibe 或精准参考管线；其中 Vibe 与精准参考仅用于当前支持它们的模型，不能与 V5 组合。
+- 可连接角色分区、Vibe 或精准参考管线，支持情况见下表。
 
 ```text
 原始小图 ───────────────────────────────────┐
@@ -147,7 +155,7 @@ NAI 模型管线 + 正负提示词 + 参数卡 ─────────┤→
 
 | 模型 | 角色分区 | Vibe | 精准参考 | 透明背景 | Max✨ Enhance | SMEA / 动态阈值 |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| V5 Full / Curated | ✅（最多 32 个） | — | — | ✅ | ✅ | — |
+| V5 Full / Curated | ✅（最多 32 个） | — | ✅（文生图、图生图） | ✅ | ✅ | — |
 | V4.5 Full / Curated | ✅（最多 6 个） | ✅ | ✅ | — | — | — |
 | V4 Full / Curated | ✅（最多 6 个） | ✅ | — | — | — | — |
 | Anime V3 / Furry V3 | — | ✅ | — | — | — | ✅ |

@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 from .feature_cache import get_vibe, put_vibe, vibe_key
-from .modular_models import V4_MODELS, V45_MODELS, capabilities, clone_pipe, resolve_model
+from .modular_models import V4_MODELS, capabilities, clone_pipe, resolve_model
 from .modular_nodes import (
     CATEGORY_GENERATE,
     CATEGORY_REFERENCE,
@@ -315,11 +315,15 @@ class NAIImageToVibeFile:
 
 
 class NAIPreciseReferenceApply:
+    TYPES = {"角色": "character", "风格": "style", "角色与风格": "character&style",
+             "服装（V5）": "costume", "角色，优先同款服装（V5）": "character_mainoutfit",
+             "角色与风格，可换装（V5）": "character&style_anyoutfit"}
+
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {
             "nai_pipe": ("NAI_PIPE",), "image": ("IMAGE",),
-            "reference_type": (["角色", "风格", "角色与风格"], {"default": "角色"}),
+            "reference_type": (list(cls.TYPES), {"default": "角色"}),
             "strength": ("FLOAT", {"default": 1.0, "min": -5.0, "max": 5.0, "step": 0.01, "display": "slider"}),
             "fidelity": ("FLOAT", {"default": 1.0, "min": -5.0, "max": 5.0, "step": 0.01, "display": "slider"}),
             "enabled": ("BOOLEAN", {"default": True}),
@@ -332,14 +336,16 @@ class NAIPreciseReferenceApply:
 
     def apply(self, nai_pipe, image, reference_type, strength, fidelity, enabled):
         pipe = clone_pipe(nai_pipe)
-        if resolve_model(pipe["model"]) not in V45_MODELS:
-            raise ValueError("精准参考仅支持 V4.5 模型。")
-        if pipe.get("vibes"):
-            raise ValueError("精准参考与 Vibe 不能同时使用。")
         if enabled:
-            descriptions = {"角色": "character", "风格": "style", "角色与风格": "character&style"}
+            caps = capabilities(pipe["model"])
+            if not caps["precise"]:
+                raise ValueError("精准参考需要 V4.5 或 V5 模型。")
+            if reference_type.endswith("（V5）") and not caps["v5"]:
+                raise ValueError("所选服装参考选项需要 V5 模型。")
+            if any(vibe.get("enabled", True) for vibe in pipe.get("vibes", [])):
+                raise ValueError("精准参考与 Vibe 不能同时使用。")
             pipe["precise_references"].append({
-                "image": _single_image(image), "description": descriptions[reference_type],
+                "image": _single_image(image), "description": self.TYPES[reference_type],
                 "information_extracted": 1.0, "strength": float(strength),
                 "fidelity": float(fidelity), "enabled": True,
             })
