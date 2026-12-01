@@ -4,7 +4,7 @@
 >
 > **本分支新增与整合内容**：
 > - **NovelAI V5 精准参考支持**：支持 V5 专属参考类型（服装、角色优先同款服装、角色与风格可换装）、V5 分辨率分桶裁剪及 `director_reference_images_cached` 请求结构，并可与角色分区在 `NAI_PIPE` 中串联共用。
-> - **保存到指定目录（`SaveToFolderNAI`）**：支持绝对路径、日期/Seed 占位符、单/双格式及双目录独立保存（PNG 保留 ComfyUI 元数据，JPG/WebP 无元数据）。
+> - **保存到指定目录（`SaveToFolderNAI`）**：支持绝对路径、日期/Seed 占位符、单/双格式及双目录独立保存（第一份 PNG 保留 ComfyUI 元数据；第二份支持无损 PNG 彻底清除 ComfyUI 元数据与 NovelAI Alpha/RGB 像素隐写）。
 > - **浪白 NovelAI Studio 风格预设（`NAIStylePreset` / `NAIStylePresetImages` / `NAIStylePresetList`）**：自动读取本机浪白 NovelAI Studio 风格库，并在 ComfyUI 节点内直接显示 3×3 缩略图预览。
 
 ![ComfyUI-NovelAI-GENYTOOLS 项目封面](docs/assets/ComfyUI-NovelAI-GENYTOOLS-cover.png)
