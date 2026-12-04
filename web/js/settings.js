@@ -326,9 +326,12 @@ for (const eventName of ["pointerdown", "mousedown", "mouseup", "click", "dblcli
         render(); persist();
     }
 
-    function positionPad(role) {
+    function positionPad(role, aiCheckboxInput) {
+        const container = document.createElement("div");
+        container.style.cssText = "display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:8px;";
+
         const wrap = document.createElement("div");
-        wrap.style.cssText = "position:relative;margin:8px auto;border:1px solid #777;border-radius:4px;background-color:#111;background-image:linear-gradient(#ffffff18 1px,transparent 1px),linear-gradient(90deg,#ffffff18 1px,transparent 1px);background-size:20% 20%;max-width:260px;cursor:crosshair;touch-action:none;";
+        wrap.style.cssText = "position:relative;flex:1 1 160px;max-width:210px;margin:0;border:1px solid #777;border-radius:4px;background-color:#111;background-image:linear-gradient(#ffffff18 1px,transparent 1px),linear-gradient(90deg,#ffffff18 1px,transparent 1px);background-size:20% 20%;cursor:crosshair;touch-action:none;";
         const size = linkedCoreSize(node) || [1, 1];
         wrap.style.aspectRatio = `${size[0]} / ${size[1]}`;
         const x = Math.max(0, Math.min(1, Number(role.x ?? ((Number(role.col ?? 2) + .5) / 5))));
@@ -339,18 +342,111 @@ for (const eventName of ["pointerdown", "mousedown", "mouseup", "click", "dblcli
         const coordinates = document.createElement("span");
         coordinates.textContent = `x ${x.toFixed(3)} · y ${y.toFixed(3)}`;
         coordinates.style.cssText = "position:absolute;right:4px;bottom:3px;padding:2px 4px;border-radius:3px;background:#000a;color:#ddd;font:10px monospace;pointer-events:none;";
-        wrap.title = "在画布任意位置点击或拖动；V5 使用连续自由坐标";
+        wrap.title = "在画布任意位置点击或拖动；也可以在右侧直接手输数值";
         wrap.append(marker, coordinates);
+
+        // 右侧空白区域：直接手动输入 X / Y 坐标参数 + 快捷位置按钮
+        const panel = document.createElement("div");
+        panel.style.cssText = "flex:0 0 132px;display:flex;flex-direction:column;gap:6px;padding:7px;border:1px solid #3c3c3c;border-radius:5px;background:#1b1b1b;";
+
+        const panelTitle = document.createElement("div");
+        panelTitle.textContent = "手动坐标 (0~1 / 百分比)";
+        panelTitle.style.cssText = "font-size:10.5px;color:#aaa;line-height:1.2;";
+        panel.append(panelTitle);
+
+        function stopKeys(el) {
+            for (const evName of ["keydown", "keyup", "keypress", "pointerdown", "mousedown", "click"]) {
+                el.addEventListener(evName, ev => ev.stopPropagation());
+            }
+        }
+
+        function buildCoordField(axisLabel, initialVal) {
+            const row = document.createElement("label");
+            row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;color:#ddd;";
+            const span = document.createElement("span");
+            span.textContent = axisLabel;
+            span.style.cssText = "font-weight:bold;color:#8ab4f8;min-width:12px;";
+            const input = document.createElement("input");
+            input.type = "number";
+            input.min = "0";
+            input.max = "100";
+            input.step = "0.01";
+            input.value = initialVal.toFixed(3);
+            input.title = "输入 0~1 小数（如 0.35），或直接输入 0~100 百分比（如 35 自动转为 0.350）";
+            input.style.cssText = "box-sizing:border-box;width:88px;padding:3px 5px;background:#111;color:#eee;border:1px solid #555;border-radius:3px;font:11.5px monospace;";
+            stopKeys(input);
+            row.append(span, input);
+            return { row, input };
+        }
+
+        const xField = buildCoordField("X", x);
+        const yField = buildCoordField("Y", y);
+        panel.append(xField.row, yField.row);
+
+        const quickRow = document.createElement("div");
+        quickRow.style.cssText = "display:flex;gap:4px;margin-top:2px;";
+        for (const [label, qx, qy] of [["左", 0.25, null], ["中", 0.5, 0.5], ["右", 0.75, null]]) {
+            const qBtn = document.createElement("button");
+            qBtn.textContent = label;
+            qBtn.title = qy === null ? `将 X 设为 ${qx}` : `居中 (${qx}, ${qy})`;
+            qBtn.style.cssText = "flex:1;padding:2px 0;font-size:11px;background:#2c2c2c;color:#ddd;border:1px solid #555;border-radius:3px;cursor:pointer;";
+            stopKeys(qBtn);
+            qBtn.onclick = ev => {
+                ev.preventDefault();
+                applyCoords(qx, qy === null ? role.y : qy, null);
+            };
+            quickRow.append(qBtn);
+        }
+        panel.append(quickRow);
+
+        function normalizeManualCoord(raw) {
+            let num = Number(raw);
+            if (!Number.isFinite(num)) return null;
+            if (num > 1 && num <= 100) num = num / 100;
+            return Math.max(0, Math.min(1, Math.round(num * 1000) / 1000));
+        }
+
+        function applyCoords(nextX, nextY, typingAxis) {
+            if (typingAxis !== null && role.ai_choice !== false) {
+                role.ai_choice = false;
+                if (aiCheckboxInput) aiCheckboxInput.checked = false;
+                wrap.style.opacity = "1";
+            }
+            role.x = Math.max(0, Math.min(1, nextX));
+            role.y = Math.max(0, Math.min(1, nextY));
+            role.col = Math.max(0, Math.min(4, Math.floor(role.x * 5)));
+            role.row = Math.max(0, Math.min(4, Math.floor(role.y * 5)));
+            marker.style.left = `${role.x * 100}%`;
+            marker.style.top = `${role.y * 100}%`;
+            coordinates.textContent = `x ${role.x.toFixed(3)} · y ${role.y.toFixed(3)}`;
+            if (typingAxis !== "x") xField.input.value = role.x.toFixed(3);
+            if (typingAxis !== "y") yField.input.value = role.y.toFixed(3);
+            persist();
+        }
+
+        xField.input.oninput = () => {
+            const v = normalizeManualCoord(xField.input.value);
+            if (v !== null) applyCoords(v, role.y, "x");
+        };
+        xField.input.onchange = () => {
+            const v = normalizeManualCoord(xField.input.value);
+            applyCoords(v !== null ? v : role.x, role.y, "done");
+        };
+        yField.input.oninput = () => {
+            const v = normalizeManualCoord(yField.input.value);
+            if (v !== null) applyCoords(role.x, v, "y");
+        };
+        yField.input.onchange = () => {
+            const v = normalizeManualCoord(yField.input.value);
+            applyCoords(role.x, v !== null ? v : role.y, "done");
+        };
+
         const setPosition = event => {
             if (role.ai_choice) return;
             const bounds = wrap.getBoundingClientRect();
-            role.x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
-            role.y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
-            role.col = Math.max(0, Math.min(4, Math.floor(role.x * 5)));
-            role.row = Math.max(0, Math.min(4, Math.floor(role.y * 5)));
-            marker.style.left = `${role.x * 100}%`; marker.style.top = `${role.y * 100}%`;
-            coordinates.textContent = `x ${role.x.toFixed(3)} · y ${role.y.toFixed(3)}`;
-            persist();
+            const nx = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+            const ny = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+            applyCoords(nx, ny, null);
         };
         wrap.onpointerdown = event => {
             if (role.ai_choice) return;
@@ -358,7 +454,9 @@ for (const eventName of ["pointerdown", "mousedown", "mouseup", "click", "dblcli
         };
         wrap.onpointermove = event => { if (wrap.hasPointerCapture?.(event.pointerId)) setPosition(event); };
         wrap.style.opacity = role.ai_choice ? "0.45" : "1";
-        return wrap;
+
+        container.append(wrap, panel);
+        return container;
     }
 
     function checkbox(label, checked, callback) {
@@ -398,11 +496,13 @@ for (const eventName of ["pointerdown", "mousedown", "mouseup", "click", "dblcli
             neg.style.cssText = pos.style.cssText;
             neg.oninput = () => { role.negative = neg.value; persist(); };
             const toggles = document.createElement("div"); toggles.style.marginTop = "5px";
+            const aiChoiceHolder = checkbox("由 AI 决定位置", role.ai_choice !== false, value => { role.ai_choice = value; render(); persist(); });
             toggles.append(
                 checkbox("启用", role.enabled !== false, value => { role.enabled = value; persist(); }),
-                checkbox("由 AI 决定位置", role.ai_choice !== false, value => { role.ai_choice = value; render(); persist(); }),
+                aiChoiceHolder,
             );
-            card.append(pos, neg, toggles, positionPad(role)); cards.append(card);
+            const aiChoiceInput = aiChoiceHolder.querySelector("input");
+            card.append(pos, neg, toggles, positionPad(role, aiChoiceInput)); cards.append(card);
         });
         const size = linkedCoreSize(node);
         if (!roles.length) {
