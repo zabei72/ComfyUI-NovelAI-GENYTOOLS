@@ -3,13 +3,24 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from .account import AccountCache
+from .auth_config import (
+    AuthConfigError,
+    STORE,
+    get_active_runtime_profile,
+    mask_email,
+    notify_auth_changed,
+    official_novelai_login,
+    register_cache_clearer,
+    validate_account_connection,
+)
 from .routes import get_token
 from .vibe_export import extract_vibe_previews
 from .vibe_authorization import authorize_vibe_encode, revoke_vibe_encode_authorization
 from .vibe_files import list_vibe_files, parse_vibe_file, safe_filename, save_uploaded_vibe, vibe_directory
 
 
-ACCOUNT = AccountCache(get_token)
+ACCOUNT = AccountCache(get_token, profile_provider=get_active_runtime_profile)
+register_cache_clearer(ACCOUNT.clear)
 
 
 def register_routes() -> None:
@@ -18,7 +29,9 @@ def register_routes() -> None:
         from server import PromptServer
     except Exception:
         return
-    routes = PromptServer.instance.routes
+    routes = getattr(getattr(PromptServer, "instance", None), "routes", None)
+    if routes is None:
+        return
 
     @routes.get("/novelai_v2/account")
     async def account(_request):
@@ -26,6 +39,88 @@ def register_routes() -> None:
             return web.json_response(ACCOUNT.get(force=True))
         except Exception as exc:
             return web.json_response({"error": str(exc)}, status=400)
+
+    @routes.get("/novelai_v2/auth/accounts")
+    async def list_auth_accounts(_request):
+        return web.json_response(STORE.list_public())
+
+    @routes.post("/novelai_v2/auth/accounts/save")
+    async def save_auth_account(request):
+        try:
+            payload = await request.json()
+            if not isinstance(payload, dict):
+                raise AuthConfigError("请求体必须是 JSON 对象。")
+            activate = bool(payload.get("activate", True))
+            saved = STORE.save_account(payload, activate=activate)
+            notify_auth_changed()
+            return web.json_response({"ok": True, "account": saved, "state": STORE.list_public()})
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+
+    @routes.post("/novelai_v2/auth/accounts/official-login")
+    async def official_login_account(request):
+        try:
+            payload = await request.json()
+            if not isinstance(payload, dict):
+                raise AuthConfigError("请求体必须是 JSON 对象。")
+            email = str(payload.get("email") or "").strip()
+            password = str(payload.get("password") or "")
+            otp = str(payload.get("otp") or "").strip()
+            result = official_novelai_login(email, password, otp=otp)
+            if not result.get("ok"):
+                return web.json_response(
+                    {"ok": False, "code": result.get("code", "auth"), "error": result.get("message", "官方登录失败。")},
+                    status=400,
+                )
+            masked = mask_email(email)
+            label = str(payload.get("label") or "").strip() or f"官方账号 ({masked})"
+            saved = STORE.save_account(
+                {
+                    "id": str(payload.get("id") or "").strip(),
+                    "label": label,
+                    "method": "official-login",
+                    "token": result["token"],
+                    "email_hint": masked,
+                },
+                activate=bool(payload.get("activate", True)),
+            )
+            notify_auth_changed()
+            return web.json_response({"ok": True, "account": saved, "state": STORE.list_public()})
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+
+    @routes.post("/novelai_v2/auth/accounts/activate")
+    async def activate_auth_account(request):
+        try:
+            payload = await request.json()
+            account_id = str((payload or {}).get("id") or "").strip()
+            activated = STORE.activate(account_id)
+            notify_auth_changed()
+            return web.json_response({"ok": True, "account": activated, "state": STORE.list_public()})
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+
+    @routes.post("/novelai_v2/auth/accounts/delete")
+    async def delete_auth_account(request):
+        try:
+            payload = await request.json()
+            account_id = str((payload or {}).get("id") or "").strip()
+            state = STORE.delete(account_id)
+            notify_auth_changed()
+            return web.json_response({"ok": True, "state": state})
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+
+    @routes.post("/novelai_v2/auth/accounts/test")
+    async def test_auth_account(request):
+        try:
+            payload = await request.json()
+            if not isinstance(payload, dict):
+                raise AuthConfigError("请求体必须是 JSON 对象。")
+            result = validate_account_connection(payload, store=STORE)
+            return web.json_response(result, status=200 if result.get("ok") else 400)
+        except Exception as exc:
+            return web.json_response({"ok": False, "code": "invalid-input", "message": str(exc)}, status=400)
 
     @routes.get("/novelai_v2/vibes")
     async def vibes(_request):

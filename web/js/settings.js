@@ -3,6 +3,15 @@ import { api } from "../../../scripts/api.js";
 
 const TOKEN_SETTING = "NovelAI.ModularV2.PersistentToken";
 let syncing = false;
+const modelNodeRefreshers = new Set();
+
+function refreshAllModelNodes() {
+    for (const refresh of Array.from(modelNodeRefreshers)) {
+        try {
+            refresh();
+        } catch (_) {}
+    }
+}
 
 async function syncToken(value) {
     if (syncing) return;
@@ -13,6 +22,7 @@ async function syncToken(value) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ token: typeof value === "string" ? value.trim() : "" }),
         });
+        refreshAllModelNodes();
     } finally {
         syncing = false;
     }
@@ -50,12 +60,549 @@ async function refreshBalance(node, statusWidget, renderOpusUsage = () => {}) {
     node.setDirtyCanvas(true, true);
 }
 
+function methodLabel(item) {
+    if (item.method === "official-login") return "官方账号";
+    if (item.method === "token") return "官方 Token";
+    if (item.relay_protocol === "openai-images") return "OpenAI 兼容";
+    if (item.relay_protocol === "models") return "Models 中转";
+    return "原生中转站";
+}
+
+function accountSubtitle(item) {
+    if (item.method === "official-login") return item.email_hint ? `官网账号：${item.email_hint}` : "https://image.novelai.net";
+    if (item.method === "token") return "https://image.novelai.net";
+    const base = item.image_base_url || item.api_base_url || "";
+    return item.relay_protocol === "openai-images" && item.relay_model ? `${base} · 模型 ${item.relay_model}` : base;
+}
+
+function stopCanvasEvents(el) {
+    for (const evt of ["keydown", "keyup", "keypress", "pointerdown", "mousedown", "wheel"]) {
+        el.addEventListener(evt, (event) => event.stopPropagation());
+    }
+}
+
+async function apiJson(url, options = {}) {
+    const response = await api.fetchApi(url, options);
+    const data = await response.json().catch(() => ({}));
+    return { ok: response.ok, status: response.status, data };
+}
+
+function openAuthManagerDialog() {
+    if (typeof document === "undefined") return;
+    const existing = document.getElementById("nai-auth-manager-overlay");
+    if (existing) existing.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "nai-auth-manager-overlay";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,0.62);display:flex;align-items:center;justify-content:center;padding:16px;font:13px/1.45 sans-serif;color:#e5e7eb;";
+    stopCanvasEvents(overlay);
+
+    const dialog = document.createElement("div");
+    dialog.style.cssText = "width:min(680px,96vw);max-height:90vh;display:flex;flex-direction:column;background:#1b1d22;border:1px solid #3c424e;border-radius:10px;box-shadow:0 18px 48px rgba(0,0,0,0.55);overflow:hidden;";
+    dialog.onclick = (e) => e.stopPropagation();
+
+    const header = document.createElement("div");
+    header.style.cssText = "display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#22262e;border-bottom:1px solid #353b47;";
+    const hTitle = document.createElement("div");
+    hTitle.innerHTML = "<strong style='font-size:15px'>NovelAI 账号与第三方中转站</strong><div style='font-size:11px;color:#9ca3af;margin-top:2px'>凭据仅保存在本机 ComfyUI 用户目录，绝不会写入工作流 JSON</div>";
+    const closeBtn = document.createElement("button");
+    closeBtn.textContent = "✕ 关闭";
+    closeBtn.style.cssText = "background:#2c323d;color:#e5e7eb;border:1px solid #485060;border-radius:6px;padding:4px 10px;cursor:pointer;";
+    closeBtn.onclick = () => overlay.remove();
+    header.append(hTitle, closeBtn);
+
+    const body = document.createElement("div");
+    body.style.cssText = "padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;";
+
+    const statusBox = document.createElement("div");
+    statusBox.style.cssText = "display:none;padding:8px 10px;border-radius:6px;font-size:12px;word-break:break-word;";
+    function setBanner(type, text) {
+        if (!text) {
+            statusBox.style.display = "none";
+            return;
+        }
+        statusBox.style.display = "block";
+        const palette = {
+            ok: "background:#143325;border:1px solid #26734d;color:#a7f3d0;",
+            warn: "background:#382b12;border:1px solid #8a641c;color:#fde68a;",
+            err: "background:#3b181b;border:1px solid #8c2d34;color:#fecaca;",
+            info: "background:#1c293a;border:1px solid #365780;color:#bfdbfe;",
+        };
+        statusBox.style.cssText = `display:block;padding:8px 10px;border-radius:6px;font-size:12px;word-break:break-word;${palette[type] || palette.info}`;
+        statusBox.textContent = text;
+    }
+
+    const listTitle = document.createElement("div");
+    listTitle.style.cssText = "display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:12px;color:#cbd5e1;";
+    listTitle.textContent = "已保存账号 / 中转站（一键切换）";
+    const listWrap = document.createElement("div");
+    listWrap.style.cssText = "display:flex;flex-direction:column;gap:6px;";
+
+    const formCard = document.createElement("div");
+    formCard.style.cssText = "border:1px solid #353b47;border-radius:8px;padding:12px;background:#16181d;display:flex;flex-direction:column;gap:10px;";
+
+    const formHead = document.createElement("div");
+    formHead.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;";
+    const formTitle = document.createElement("b");
+    formTitle.textContent = "添加账号 / 中转站";
+    const tabBar = document.createElement("div");
+    tabBar.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
+    formHead.append(formTitle, tabBar);
+
+    let activeTab = "relay";
+    let editingId = "";
+    let currentState = { accounts: [], active_id: "", legacy_token_configured: false, using_legacy_fallback: false };
+
+    const inputStyle = "width:100%;box-sizing:border-box;background:#101216;color:#f3f4f6;border:1px solid #3b4250;border-radius:6px;padding:6px 8px;font:12px sans-serif;";
+    const btnStyle = "background:#2a303b;color:#e5e7eb;border:1px solid #475062;border-radius:6px;padding:5px 10px;cursor:pointer;font:12px sans-serif;";
+    const primaryBtnStyle = "background:#2563eb;color:#fff;border:1px solid #3b82f6;border-radius:6px;padding:6px 12px;cursor:pointer;font:600 12px sans-serif;";
+
+    function labeledField(labelText, inputEl, hintText = "") {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;flex-direction:column;gap:4px;";
+        const lbl = document.createElement("label");
+        lbl.style.cssText = "font-size:12px;color:#cbd5e1;";
+        lbl.textContent = labelText;
+        row.append(lbl, inputEl);
+        if (hintText) {
+            const hint = document.createElement("div");
+            hint.style.cssText = "font-size:11px;color:#9ca3af;";
+            hint.textContent = hintText;
+            row.appendChild(hint);
+        }
+        return row;
+    }
+
+    const nameInput = document.createElement("input");
+    nameInput.placeholder = "例如：我的自建中转 / 官方主号";
+    nameInput.style.cssText = inputStyle;
+
+    // Tab 1: Official Persistent Token
+    const tokenInput = document.createElement("input");
+    tokenInput.type = "password";
+    tokenInput.autocomplete = "off";
+    tokenInput.placeholder = "输入官网 Persistent API Token（pst-...）";
+    tokenInput.style.cssText = inputStyle;
+
+    // Tab 2: Official Email + Password Login
+    const emailInput = document.createElement("input");
+    emailInput.type = "email";
+    emailInput.autocomplete = "off";
+    emailInput.placeholder = "NovelAI 官方登录邮箱";
+    emailInput.style.cssText = inputStyle;
+
+    const passInput = document.createElement("input");
+    passInput.type = "password";
+    passInput.autocomplete = "off";
+    passInput.placeholder = "NovelAI 官方登录密码（仅本机派生，绝不保存明文）";
+    passInput.style.cssText = inputStyle;
+
+    // Tab 3: Third-party Relay
+    const presetRow = document.createElement("div");
+    presetRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:center;";
+    const presetLbl = document.createElement("span");
+    presetLbl.style.cssText = "font-size:11px;color:#9ca3af;";
+    presetLbl.textContent = "快速模板：";
+    presetRow.appendChild(presetLbl);
+
+    const protocolSelect = document.createElement("select");
+    protocolSelect.style.cssText = inputStyle;
+    [
+        ["native", "NovelAI 原生协议（推荐：完整支持 V5 / 角色 / Vibe / 放大）"],
+        ["models", "原生协议 + /v1/models 校验（常见商业中转）"],
+        ["openai-images", "OpenAI /v1/images/generations 兼容（仅基础文生图）"],
+    ].forEach(([val, text]) => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = text;
+        protocolSelect.appendChild(opt);
+    });
+
+    const relayImageUrlInput = document.createElement("input");
+    relayImageUrlInput.placeholder = "例如：https://nai.langbai.cc 或 http://127.0.0.1:8080";
+    relayImageUrlInput.style.cssText = inputStyle;
+
+    const relayApiUrlInput = document.createElement("input");
+    relayApiUrlInput.placeholder = "可选，留空自动与上方中转站地址一致";
+    relayApiUrlInput.style.cssText = inputStyle;
+
+    const relayKeyInput = document.createElement("input");
+    relayKeyInput.type = "password";
+    relayKeyInput.autocomplete = "off";
+    relayKeyInput.placeholder = "输入中转站 API Key / Token";
+    relayKeyInput.style.cssText = inputStyle;
+
+    const relayModelInput = document.createElement("input");
+    relayModelInput.placeholder = "例如：nai-diffusion-5-full 或中转站提供的模型名";
+    relayModelInput.style.cssText = inputStyle;
+    const relayModelWrap = labeledField("OpenAI 兼容生图模型名（relay_model）", relayModelInput, "仅在使用 OpenAI Images 兼容接口时需要填写。");
+
+    function addPreset(text, applyFn) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = text;
+        b.style.cssText = "background:#252a34;color:#93c5fd;border:1px solid #3b4a64;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:11px;";
+        b.onclick = () => {
+            applyFn();
+            syncVisibility();
+        };
+        presetRow.appendChild(b);
+    }
+    addPreset("浪白中转", () => {
+        if (!nameInput.value.trim()) nameInput.value = "浪白中转";
+        protocolSelect.value = "native";
+        relayImageUrlInput.value = "https://nai.langbai.cc";
+        relayApiUrlInput.value = "";
+    });
+    addPreset("本机自建 (http)", () => {
+        if (!nameInput.value.trim()) nameInput.value = "本机自建中转";
+        protocolSelect.value = "native";
+        relayImageUrlInput.value = "http://127.0.0.1:8080";
+        relayApiUrlInput.value = "";
+    });
+    addPreset("公益 / OpenAI 兼容", () => {
+        if (!nameInput.value.trim()) nameInput.value = "公益中转站";
+        protocolSelect.value = "openai-images";
+        relayApiUrlInput.value = "";
+        if (!relayModelInput.value.trim()) relayModelInput.value = "nai-diffusion-5-full";
+    });
+
+    const tabFields = document.createElement("div");
+    tabFields.style.cssText = "display:flex;flex-direction:column;gap:8px;";
+
+    const tokenPanel = document.createElement("div");
+    tokenPanel.style.cssText = "display:flex;flex-direction:column;gap:8px;";
+    tokenPanel.append(labeledField("Persistent API Token", tokenInput, "在 NovelAI 官网 User Settings -> Account -> Get Persistent API Token 获取。"));
+
+    const loginPanel = document.createElement("div");
+    loginPanel.style.cssText = "display:flex;flex-direction:column;gap:8px;";
+    loginPanel.append(
+        labeledField("官方邮箱", emailInput),
+        labeledField("官方密码", passInput, "密码仅在本机按 BLAKE2b + Argon2id 派生后直连官方 https://image.novelai.net/user/login 换取 Token；若开了 2FA 请用官方 Token 模式。"),
+    );
+
+    const relayPanel = document.createElement("div");
+    relayPanel.style.cssText = "display:flex;flex-direction:column;gap:8px;";
+    relayPanel.append(
+        presetRow,
+        labeledField("中转站协议", protocolSelect),
+        labeledField("中转站地址（Image / 主地址）", relayImageUrlInput, "支持 https:// 商业/公益中转，或 http://127.0.0.1:... 自建中转；误贴了 /ai/generate-image 后缀会自动修正。"),
+        labeledField("中转站 API / 模型列表地址（可选）", relayApiUrlInput),
+        labeledField("中转站 Key", relayKeyInput),
+        relayModelWrap,
+    );
+
+    const nameRow = labeledField("显示名称", nameInput);
+    tabFields.append(nameRow, tokenPanel, loginPanel, relayPanel);
+
+    const actionRow = document.createElement("div");
+    actionRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:4px;";
+    const testBtn = document.createElement("button");
+    testBtn.type = "button";
+    testBtn.textContent = "测试连接";
+    testBtn.style.cssText = btnStyle;
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.textContent = "保存并启用";
+    saveBtn.style.cssText = primaryBtnStyle;
+    const cancelEditBtn = document.createElement("button");
+    cancelEditBtn.type = "button";
+    cancelEditBtn.textContent = "取消编辑";
+    cancelEditBtn.style.cssText = btnStyle;
+    cancelEditBtn.style.display = "none";
+    actionRow.append(testBtn, saveBtn, cancelEditBtn);
+
+    const tabButtons = {};
+    [
+        ["relay", "第三方中转站"],
+        ["official-login", "官方账号登录"],
+        ["token", "官方 Token"],
+    ].forEach(([key, label]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = label;
+        b.onclick = () => {
+            activeTab = key;
+            syncVisibility();
+        };
+        tabButtons[key] = b;
+        tabBar.appendChild(b);
+    });
+
+    function syncVisibility() {
+        for (const [k, b] of Object.entries(tabButtons)) {
+            const on = k === activeTab;
+            b.style.cssText = on
+                ? "background:#2563eb;color:#fff;border:1px solid #3b82f6;border-radius:6px;padding:4px 10px;cursor:pointer;font:600 12px sans-serif;"
+                : "background:#252a34;color:#cbd5e1;border:1px solid #3c424e;border-radius:6px;padding:4px 10px;cursor:pointer;font:12px sans-serif;";
+        }
+        tokenPanel.style.display = activeTab === "token" ? "flex" : "none";
+        loginPanel.style.display = activeTab === "official-login" ? "flex" : "none";
+        relayPanel.style.display = activeTab === "relay" ? "flex" : "none";
+        relayModelWrap.style.display = activeTab === "relay" && protocolSelect.value === "openai-images" ? "flex" : "none";
+        testBtn.style.display = activeTab === "official-login" ? "none" : "inline-block";
+        saveBtn.textContent = activeTab === "official-login"
+            ? "登录官方账号并启用"
+            : (editingId ? "更新并启用" : "保存并启用");
+        formTitle.textContent = editingId ? "编辑已有配置" : "添加账号 / 中转站";
+        cancelEditBtn.style.display = editingId ? "inline-block" : "none";
+        tokenInput.placeholder = editingId ? "留空保持当前已保存的 Token 不变" : "输入官网 Persistent API Token（pst-...）";
+        relayKeyInput.placeholder = editingId ? "留空保持当前已保存的中转 Key 不变" : "输入中转站 API Key / Token";
+    }
+    protocolSelect.onchange = syncVisibility;
+
+    function resetForm(tab = activeTab) {
+        editingId = "";
+        activeTab = tab;
+        nameInput.value = "";
+        tokenInput.value = "";
+        emailInput.value = "";
+        passInput.value = "";
+        protocolSelect.value = "native";
+        relayImageUrlInput.value = "";
+        relayApiUrlInput.value = "";
+        relayKeyInput.value = "";
+        relayModelInput.value = "";
+        syncVisibility();
+    }
+    cancelEditBtn.onclick = () => resetForm(activeTab);
+
+    function collectPayload() {
+        if (activeTab === "token") {
+            return {
+                id: editingId || undefined,
+                label: nameInput.value.trim() || "官方 Token",
+                method: "token",
+                token: tokenInput.value.trim(),
+                activate: true,
+            };
+        }
+        return {
+            id: editingId || undefined,
+            label: nameInput.value.trim(),
+            method: "relay",
+            relay_protocol: protocolSelect.value,
+            image_base_url: relayImageUrlInput.value.trim(),
+            api_base_url: relayApiUrlInput.value.trim(),
+            token: relayKeyInput.value.trim(),
+            relay_model: protocolSelect.value === "openai-images" ? relayModelInput.value.trim() : "",
+            activate: true,
+        };
+    }
+
+    function renderList() {
+        listWrap.innerHTML = "";
+        const accounts = currentState.accounts || [];
+        if (currentState.using_legacy_fallback) {
+            const note = document.createElement("div");
+            note.style.cssText = "padding:8px 10px;border-radius:6px;background:#1e2633;border:1px solid #364a66;font-size:12px;color:#bfdbfe;";
+            note.textContent = `当前正在使用 ComfyUI 设置中的旧版 Persistent Token 兜底（${currentState.legacy_token_masked || "已配置"}）。新增或切换下方任意账号后将优先使用多账号配置。`;
+            listWrap.appendChild(note);
+        }
+        if (!accounts.length) {
+            const empty = document.createElement("div");
+            empty.style.cssText = "padding:10px;border-radius:6px;border:1px dashed #3c424e;color:#9ca3af;font-size:12px;text-align:center;";
+            empty.textContent = "暂未保存任何多账号或中转站配置，可在下方添加后一键切换。";
+            listWrap.appendChild(empty);
+            return;
+        }
+        for (const item of accounts) {
+            const row = document.createElement("div");
+            row.style.cssText = item.active
+                ? "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:7px;background:#15251f;border:1px solid #2c7a57;"
+                : "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:7px;background:#16181d;border:1px solid #323743;";
+            const info = document.createElement("div");
+            info.style.cssText = "min-width:0;flex:1;";
+            const top = document.createElement("div");
+            top.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
+            const lbl = document.createElement("strong");
+            lbl.textContent = item.label || "未命名";
+            const badge = document.createElement("span");
+            badge.style.cssText = "font-size:11px;padding:1px 6px;border-radius:4px;background:#262b36;color:#93c5fd;border:1px solid #394457;";
+            badge.textContent = methodLabel(item);
+            top.append(lbl, badge);
+            if (item.active) {
+                const activeBadge = document.createElement("span");
+                activeBadge.style.cssText = "font-size:11px;padding:1px 6px;border-radius:4px;background:#14532d;color:#86efac;border:1px solid #22c55e;";
+                activeBadge.textContent = "使用中";
+                top.appendChild(activeBadge);
+            }
+            const sub = document.createElement("div");
+            sub.style.cssText = "font-size:11px;color:#9ca3af;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+            sub.textContent = `${accountSubtitle(item)} · Key: ${item.token_masked || "已保存"}`;
+            info.append(top, sub);
+
+            const btns = document.createElement("div");
+            btns.style.cssText = "display:flex;gap:5px;flex-shrink:0;";
+            if (!item.active) {
+                const useBtn = document.createElement("button");
+                useBtn.type = "button";
+                useBtn.textContent = "切换";
+                useBtn.style.cssText = primaryBtnStyle;
+                useBtn.style.padding = "4px 9px";
+                useBtn.onclick = async () => {
+                    setBanner("info", `正在切换至「${item.label}」…`);
+                    const res = await apiJson("/novelai_v2/auth/accounts/activate", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ id: item.id }),
+                    });
+                    if (!res.ok) {
+                        setBanner("err", res.data.error || "切换失败");
+                        return;
+                    }
+                    currentState = res.data.state;
+                    renderList();
+                    refreshAllModelNodes();
+                    setBanner("ok", `已一键切换为「${item.label}」。`);
+                };
+                btns.appendChild(useBtn);
+            }
+            const probeBtn = document.createElement("button");
+            probeBtn.type = "button";
+            probeBtn.textContent = "测试";
+            probeBtn.style.cssText = btnStyle;
+            probeBtn.onclick = async () => {
+                setBanner("info", `正在测试「${item.label}」连通性…`);
+                const res = await apiJson("/novelai_v2/auth/accounts/test", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id: item.id }),
+                });
+                setBanner(res.data.ok ? (res.data.partial ? "warn" : "ok") : "err", res.data.message || res.data.error || "测试完成");
+            };
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.textContent = "编辑";
+            editBtn.style.cssText = btnStyle;
+            editBtn.onclick = () => {
+                editingId = item.id;
+                nameInput.value = item.label || "";
+                if (item.method === "relay") {
+                    activeTab = "relay";
+                    protocolSelect.value = item.relay_protocol || "native";
+                    relayImageUrlInput.value = item.image_base_url || "";
+                    relayApiUrlInput.value = item.api_base_url && item.api_base_url !== item.image_base_url ? item.api_base_url : "";
+                    relayKeyInput.value = "";
+                    relayModelInput.value = item.relay_model || "";
+                } else {
+                    activeTab = "token";
+                    tokenInput.value = "";
+                }
+                syncVisibility();
+                setBanner("info", `正在编辑「${item.label}」，若不修改密钥可直接留空。`);
+            };
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.textContent = "删除";
+            delBtn.style.cssText = "background:#381c20;color:#fca5a5;border:1px solid #7f2f38;border-radius:6px;padding:4px 8px;cursor:pointer;font:12px sans-serif;";
+            delBtn.onclick = async () => {
+                const res = await apiJson("/novelai_v2/auth/accounts/delete", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id: item.id }),
+                });
+                if (!res.ok) {
+                    setBanner("err", res.data.error || "删除失败");
+                    return;
+                }
+                if (editingId === item.id) resetForm();
+                currentState = res.data.state;
+                renderList();
+                refreshAllModelNodes();
+                setBanner("ok", `已删除「${item.label}」。`);
+            };
+            btns.append(probeBtn, editBtn, delBtn);
+            row.append(info, btns);
+            listWrap.appendChild(row);
+        }
+    }
+
+    testBtn.onclick = async () => {
+        setBanner("info", "正在探测接口连通性…");
+        const res = await apiJson("/novelai_v2/auth/accounts/test", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(collectPayload()),
+        });
+        setBanner(res.data.ok ? (res.data.partial ? "warn" : "ok") : "err", res.data.message || res.data.error || "探测失败");
+    };
+
+    saveBtn.onclick = async () => {
+        if (activeTab === "official-login") {
+            setBanner("info", "正在本机派生登录密钥并向 NovelAI 官方换取 Token…");
+            const res = await apiJson("/novelai_v2/auth/accounts/official-login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    id: editingId || undefined,
+                    label: nameInput.value.trim(),
+                    email: emailInput.value.trim(),
+                    password: passInput.value,
+                    activate: true,
+                }),
+            });
+            passInput.value = "";
+            if (!res.ok) {
+                setBanner("err", res.data.error || "官方登录失败");
+                return;
+            }
+            currentState = res.data.state;
+            resetForm("official-login");
+            renderList();
+            refreshAllModelNodes();
+            setBanner("ok", `官方登录成功！已保存并切换为「${res.data.account?.label || "官方账号"}」。`);
+            return;
+        }
+        setBanner("info", "正在保存配置…");
+        const res = await apiJson("/novelai_v2/auth/accounts/save", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(collectPayload()),
+        });
+        if (!res.ok) {
+            setBanner("err", res.data.error || "保存失败");
+            return;
+        }
+        currentState = res.data.state;
+        resetForm(activeTab);
+        renderList();
+        refreshAllModelNodes();
+        setBanner("ok", `已保存并启用「${res.data.account?.label || "配置"}」。`);
+    };
+
+    formCard.append(formHead, tabFields, actionRow);
+    body.append(statusBox, listTitle, listWrap, formCard);
+    dialog.append(header, body);
+    overlay.appendChild(dialog);
+    overlay.onclick = () => overlay.remove();
+    document.body.appendChild(overlay);
+    syncVisibility();
+
+    apiJson("/novelai_v2/auth/accounts").then((res) => {
+        if (!res.ok) {
+            setBanner("err", res.data.error || "无法加载已保存账号列表");
+            return;
+        }
+        currentState = res.data;
+        renderList();
+    });
+}
+
 function setupModelCard(node) {
     const status = node.addWidget("text", "积分与订阅", "点击刷新", () => {}, { serialize: false });
     status.disabled = true;
     const usageCard = setupOpusUsageCard(node);
-    node.addWidget("button", "刷新积分", null, () => refreshBalance(node, status, usageCard.render), { serialize: false });
-    setTimeout(() => refreshBalance(node, status, usageCard.render), 100);
+    const refresh = () => refreshBalance(node, status, usageCard.render);
+    modelNodeRefreshers.add(refresh);
+    const originalRemoved = node.onRemoved;
+    node.onRemoved = function() {
+        modelNodeRefreshers.delete(refresh);
+        return originalRemoved?.apply(this, arguments);
+    };
+    node.addWidget("button", "刷新积分", null, refresh, { serialize: false });
+    node.addWidget("button", "账号 / 中转站", null, () => openAuthManagerDialog(), { serialize: false });
+    setTimeout(refresh, 100);
 }
 
 function setupOpusUsageCard(node) {
@@ -674,7 +1221,7 @@ app.registerExtension({
     name: "NovelAI.ModularV2",
     settings: [{
         id: TOKEN_SETTING,
-        name: "NovelAI 2.0：Persistent API Token（仅保存在本机，不进入工作流）",
+        name: "NovelAI 2.0：Persistent API Token（旧版兜底；多账号/官方登录/中转站请在「模型加载器」点「账号 / 中转站」）",
         type: "text", defaultValue: "",
         attrs: { type: "password", autocomplete: "off", spellcheck: false },
         onChange: value => syncToken(value),

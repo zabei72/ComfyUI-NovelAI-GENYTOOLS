@@ -18,3 +18,7 @@ webbridge-req-*.json
 .uv-cache/
 .uv-tools/
 .uv-bin/
+
+# Local multi-account / relay store
+.nai_accounts.json
+.nai_accounts.json.*

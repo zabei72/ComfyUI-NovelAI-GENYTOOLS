@@ -10,6 +10,7 @@ import torch
 from PIL import Image, ImageFilter
 
 from .account import AccountCache
+from .auth_config import get_active_runtime_profile, register_cache_clearer
 from .cache import TileCache
 from .feature_cache import get_vibe, put_vibe, vibe_key
 from .full_nodes import (
@@ -61,11 +62,12 @@ CATEGORY_GENERATE = CATEGORY + "/生成"
 CATEGORY_TOOLS = CATEGORY + "/图像工具"
 CATEGORY_TILED = CATEGORY + "/分块放大"
 
-ACCOUNT = AccountCache(get_token)
+ACCOUNT = AccountCache(get_token, profile_provider=get_active_runtime_profile)
+register_cache_clearer(ACCOUNT.clear)
 
 
 def _client() -> NovelAIClient:
-    return NovelAIClient(get_token)
+    return NovelAIClient(get_token, profile_provider=get_active_runtime_profile)
 
 
 def _single_image(value: torch.Tensor) -> np.ndarray:

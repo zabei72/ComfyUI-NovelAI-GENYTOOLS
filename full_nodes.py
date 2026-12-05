@@ -38,6 +38,7 @@ from .nodes import (
     derive_seed,
     tensor_to_numpy,
 )
+from .auth_config import get_active_runtime_profile
 from .prompt_tools import process_prompt
 from .routes import get_token
 from .tiling import ProcessedTiles, create_tile_plan, merge_processed
@@ -50,7 +51,7 @@ CATEGORY_PROMPT = "NovelAI/提示词"
 
 
 def _client() -> NovelAIClient:
-    return NovelAIClient(get_token)
+    return NovelAIClient(get_token, profile_provider=get_active_runtime_profile)
 
 
 def _single_image(image: torch.Tensor) -> np.ndarray:

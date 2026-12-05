@@ -18,6 +18,7 @@ import numpy as np
 import requests
 from PIL import Image, ImageFilter, ImageOps
 
+from .auth_config import OFFICIAL_API_BASE, OFFICIAL_IMAGE_BASE, normalize_v1_base
 from .nai_models import (
     MODEL_V5_CURATED,
     MODEL_V5_FULL,
@@ -492,20 +493,73 @@ class NovelAIClient:
     def __init__(self, token_provider: Callable[[], str], endpoint: str = NAI_ENDPOINT,
                  timeout: int = 180, max_attempts: int = 3,
                  session: Optional[requests.Session] = None,
-                 sleep: Callable[[float], None] = time.sleep):
+                 sleep: Callable[[float], None] = time.sleep,
+                 profile_provider: Optional[Callable[[], Optional[dict]]] = None):
         self.token_provider = token_provider
+        self.profile_provider = profile_provider
         self.endpoint = endpoint
         self.timeout = timeout
         self.max_attempts = max(1, int(max_attempts))
         self.session = session or requests.Session()
         self.sleep = sleep
 
+    def _resolve_profile(self) -> Optional[dict]:
+        if self.profile_provider is None:
+            return None
+        profile = self.profile_provider()
+        return profile if isinstance(profile, dict) else None
+
+    def _resolve_token(self) -> str:
+        profile = self._resolve_profile()
+        if profile is not None:
+            token = (profile.get("token") or self.token_provider() or "").strip()
+            if token:
+                return token
+        return (self.token_provider() or "").strip()
+
+    def _resolve_endpoint(self, default_url: str, path: str, *, use_api_host: bool = False) -> str:
+        profile = self._resolve_profile()
+        if profile is None:
+            return self.endpoint if default_url == NAI_ENDPOINT else default_url
+        method = str(profile.get("method") or "token")
+        if method != "relay":
+            if default_url == NAI_ENDPOINT and self.endpoint != NAI_ENDPOINT:
+                return self.endpoint
+            base = (profile.get("api_base_url") if use_api_host else profile.get("image_base_url")) or (
+                OFFICIAL_API_BASE if use_api_host else OFFICIAL_IMAGE_BASE
+            )
+            return base.rstrip("/") + path
+        base = (profile.get("api_base_url") if use_api_host else profile.get("image_base_url")) or ""
+        if use_api_host and profile.get("relay_protocol") == "models" and base.rstrip("/").endswith("/v1"):
+            base = base.rstrip("/")[:-3]
+        if not base.strip():
+            raise NovelAIError("中转站服务器地址未配置，请重新保存中转站设置。")
+        return base.rstrip("/") + path
+
+    def _ensure_native_supported(self, feature_name: str) -> Optional[dict]:
+        profile = self._resolve_profile()
+        if profile and profile.get("method") == "relay" and profile.get("relay_protocol") == "openai-images":
+            raise NovelAIError(
+                f"当前中转站使用 OpenAI Images 兼容协议，不支持{feature_name}；请切换为官方账号或 NovelAI 原生协议中转站。"
+            )
+        return profile
+
     def _headers(self) -> dict:
-        token = (self.token_provider() or "").strip()
+        token = self._resolve_token()
         if not token:
-            raise NovelAIError("尚未配置 NovelAI Persistent API Token，请打开 ComfyUI 设置进行配置。")
+            raise NovelAIError("尚未配置 NovelAI 账号或中转站，请在模型加载器节点或 ComfyUI 设置中配置。")
         return {"Authorization": f"Bearer {token}", "x-correlation-id": uuid.uuid4().hex[:6],
                 "x-initiated-at": datetime.now(timezone.utc).isoformat()}
+
+    @staticmethod
+    def _retry_delay(response, attempt: int) -> float:
+        headers = getattr(response, "headers", None) or {}
+        retry_after = ""
+        if hasattr(headers, "get"):
+            retry_after = str(headers.get("Retry-After") or headers.get("retry-after") or "").strip()
+        if retry_after.isdigit():
+            return float(min(max(1, int(retry_after)), 30))
+        return float((2, 5, 10)[min(attempt, 2)])
 
     def _post(self, url: str, *, payload: dict, attachments: Optional[Dict[str, bytes]] = None,
               json_request: bool = False):
@@ -528,32 +582,97 @@ class NovelAIClient:
             if response.ok:
                 return response
             message = _safe_error(response.status_code, getattr(response, "text", ""))
-            if response.status_code != 429 and response.status_code < 500:
+            if response.status_code not in (429, 503) and response.status_code < 500:
                 raise NovelAIError(message)
             last_error = NovelAIError(message)
             if attempt + 1 < self.max_attempts:
-                self.sleep((2, 5, 10)[min(attempt, 2)])
+                self.sleep(self._retry_delay(response, attempt))
         if isinstance(last_error, NovelAIError):
             raise last_error
         raise NovelAIError(f"连接 NovelAI 失败，已重试 {self.max_attempts} 次。") from last_error
 
+    def _generate_openai_images(
+        self, payload: dict, attachments: Optional[Dict[str, bytes]], profile: dict
+    ) -> List[Tuple[str, np.ndarray]]:
+        if payload.get("action", "generate") != "generate" or attachments:
+            raise NovelAIError("OpenAI Images 兼容中转仅支持基础文生图，不支持图生图或局部重绘。")
+        params = payload.get("parameters") or {}
+        v4_chars = ((params.get("v4_prompt") or {}).get("caption") or {}).get("char_captions") or []
+        if (
+            v4_chars
+            or params.get("reference_image_multiple_cached")
+            or params.get("director_reference_images_cached")
+            or params.get("director_reference_images")
+        ):
+            raise NovelAIError("OpenAI Images 兼容协议不支持多角色分区 / Vibe / 精准参考，请改用 NovelAI 原生中转站或官方账号。")
+
+        v1_base = normalize_v1_base(profile.get("api_base_url") or profile.get("image_base_url") or "")
+        if not v1_base:
+            raise NovelAIError("OpenAI 兼容中转站地址未配置。")
+        endpoint = f"{v1_base}/images/generations"
+        model_name = str(profile.get("relay_model") or payload.get("model") or MODEL_FULL).strip()
+        request_body = {
+            "model": model_name,
+            "prompt": str(payload.get("input") or ""),
+            "n": int(params.get("n_samples", 1) or 1),
+            "size": f"{int(params.get('width', 1024))}x{int(params.get('height', 1024))}",
+            "response_format": "b64_json",
+        }
+        response = self._post(endpoint, payload=request_body, json_request=True)
+        try:
+            body = response.json()
+        except Exception as exc:
+            raise NovelAIError("OpenAI 兼容中转返回的不是有效 JSON。") from exc
+        rows = body.get("data") if isinstance(body, dict) else None
+        if not isinstance(rows, list) or not rows:
+            raise NovelAIError("OpenAI 兼容中转未返回图片数据。")
+
+        results: List[Tuple[str, np.ndarray]] = []
+        for idx, item in enumerate(rows):
+            if not isinstance(item, dict):
+                raise NovelAIError("OpenAI 兼容中转返回了无效的图片条目。")
+            b64_data = item.get("b64_json")
+            img_url = item.get("url")
+            if isinstance(b64_data, str) and b64_data.strip():
+                try:
+                    raw_bytes = base64.b64decode(b64_data.strip())
+                except Exception as exc:
+                    raise NovelAIError("无法解码 OpenAI 兼容中转返回的 Base64 图片。") from exc
+            elif isinstance(img_url, str) and img_url.strip():
+                # Never forward relay credentials to third-party image CDN URLs.
+                dl = self.session.get(img_url.strip(), timeout=self.timeout)
+                if not getattr(dl, "ok", False):
+                    raise NovelAIError(f"下载 OpenAI 兼容中转返回的图片失败（HTTP {getattr(dl, 'status_code', '?')}）。")
+                raw_bytes = dl.content
+            else:
+                raise NovelAIError("OpenAI 兼容中转返回的图片条目既没有 b64_json 也没有 url。")
+            results.append((f"image_{idx}.png", decode_image_bytes(raw_bytes)))
+        return results
+
     def generate(self, payload: dict, attachments: Optional[Dict[str, bytes]] = None) -> List[Tuple[str, np.ndarray]]:
-        return decode_zip_images(self._post(self.endpoint, payload=payload, attachments=attachments).content)
+        profile = self._resolve_profile()
+        if profile and profile.get("method") == "relay" and profile.get("relay_protocol") == "openai-images":
+            return self._generate_openai_images(payload, attachments, profile)
+        url = self._resolve_endpoint(NAI_ENDPOINT, "/ai/generate-image")
+        return decode_zip_images(self._post(url, payload=payload, attachments=attachments).content)
 
     def img2img(self, image: np.ndarray, payload: dict) -> np.ndarray:
         return self.generate(payload, {"image": image_to_png(image)})[0][1]
 
     def encode_vibe(self, image: np.ndarray, information_extracted: float, model: str,
                     mask: Optional[np.ndarray] = None) -> str:
+        self._ensure_native_supported("Vibe 编码")
         payload = {"image": "image", "information_extracted": float(information_extracted),
                    "mask": "mask" if mask is not None else None, "model": base_model(model)}
         attachments = {"image": image_to_png(image)}
         if mask is not None:
             attachments["mask"] = image_to_png(mask, "L")
-        response = self._post(VIBE_ENDPOINT, payload=payload, attachments=attachments)
+        url = self._resolve_endpoint(VIBE_ENDPOINT, "/ai/encode-vibe")
+        response = self._post(url, payload=payload, attachments=attachments)
         return base64.b64encode(response.content).decode("ascii")
 
     def director(self, tool: str, image: np.ndarray, **parameters) -> List[Tuple[str, np.ndarray]]:
+        self._ensure_native_supported("导演工具")
         encoded_image, width, height = prepare_director_image(image)
         payload = {
             "req_type": tool,
@@ -563,10 +682,12 @@ class NovelAIClient:
             "image": encoded_image,
             **parameters,
         }
-        response = self._post(DIRECTOR_ENDPOINT, payload=payload, json_request=True)
+        url = self._resolve_endpoint(DIRECTOR_ENDPOINT, "/ai/augment-image")
+        response = self._post(url, payload=payload, json_request=True)
         return decode_zip_images(response.content)
 
     def upscale(self, image: np.ndarray, scale: Optional[int] = None) -> np.ndarray:
+        self._ensure_native_supported("官方放大")
         height, width = image.shape[:2]
         upscale_price(width, height)
         # Current NovelAI Upscale is a fixed 2x V5 Curated model. ``scale`` is
@@ -576,8 +697,9 @@ class NovelAIClient:
             "model": UPSCALE_MODEL,
             "declared_blur_sigma": UPSCALE_DECLARED_BLUR_SIGMA,
         }
+        url = self._resolve_endpoint(UPSCALE_ENDPOINT, "/ai/upscale")
         response = self._post(
-            UPSCALE_ENDPOINT,
+            url,
             payload=payload,
             attachments={"image": image_to_png(image[..., :3])},
         )
@@ -587,8 +709,12 @@ class NovelAIClient:
             return decode_image_bytes(response.content)
 
     def price(self, payload: dict) -> dict:
-        return self._post(PRICE_ENDPOINT, payload=payload, json_request=True).json()
+        self._ensure_native_supported("官方价格估算")
+        url = self._resolve_endpoint(PRICE_ENDPOINT, "/ai/generate-image/request-price", use_api_host=True)
+        return self._post(url, payload=payload, json_request=True).json()
 
     def suggest_tags(self, prompt: str, model: str, limit: int = 10):
+        self._ensure_native_supported("标签建议")
         payload = {"prompt": prompt, "model": base_model(model), "limit": int(limit)}
-        return self._post(TAG_ENDPOINT, payload=payload, json_request=True).json()
+        url = self._resolve_endpoint(TAG_ENDPOINT, "/ai/generate-image/suggest-tags")
+        return self._post(url, payload=payload, json_request=True).json()

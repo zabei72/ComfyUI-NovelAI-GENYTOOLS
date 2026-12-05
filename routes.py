@@ -1,23 +1,15 @@
 from __future__ import annotations
 
-import threading
-
+from .auth_config import get_active_token, set_legacy_token
 from .cache import TileCache
 
 
-_TOKEN = ""
-_TOKEN_LOCK = threading.Lock()
-
-
 def set_token(token: str) -> None:
-    global _TOKEN
-    with _TOKEN_LOCK:
-        _TOKEN = (token or "").strip()
+    set_legacy_token(token)
 
 
 def get_token() -> str:
-    with _TOKEN_LOCK:
-        return _TOKEN
+    return get_active_token()
 
 
 def token_configured() -> bool:
@@ -31,7 +23,9 @@ def register_routes() -> None:
     except Exception:
         return
 
-    routes = PromptServer.instance.routes
+    routes = getattr(getattr(PromptServer, "instance", None), "routes", None)
+    if routes is None:
+        return
 
     @routes.post("/novelai_tiled_upscale/token")
     async def novelai_tiled_token(request):
@@ -56,4 +50,3 @@ def register_routes() -> None:
 
 
 register_routes()
-

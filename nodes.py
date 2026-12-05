@@ -9,6 +9,7 @@ import numpy as np
 import torch
 from PIL import Image
 
+from .auth_config import get_active_runtime_profile
 from .cache import TileCache
 from .nai_client import (
     MODEL_CURATED,
@@ -178,7 +179,7 @@ def _process_tiles(
 ) -> ProcessedTiles:
     model, sampler, noise_schedule = _resolve_sampling_options(model, sampler, noise_schedule)
     cache = TileCache(max_bytes=int(cache_max_gb) * 1024**3)
-    client = NovelAIClient(get_token)
+    client = NovelAIClient(get_token, profile_provider=get_active_runtime_profile)
     progress = _progress(len(plan.specs))
     results: List[np.ndarray] = []
     api_calls = 0
@@ -233,7 +234,7 @@ def _seam_fix(
     if not patches:
         return image, 0, 0, 0
     cache = TileCache(max_bytes=int(cache_max_gb) * 1024**3)
-    client = NovelAIClient(get_token)
+    client = NovelAIClient(get_token, profile_provider=get_active_runtime_profile)
     progress = _progress(len(patches))
     canvas_h, canvas_w = image.shape[:2]
     color_sum = np.zeros_like(image, dtype=np.float32)
