@@ -5,6 +5,8 @@ const RECIPE_FILE_SETTING = "NovelAI.Recipe.FilePath";
 const CMD_OPEN_RECIPE = "NovelAI.RecipeLoader.Open";
 const LS_SEEN_FP = "nai_recipe_seen_fp";
 const LS_TARGET_PREFIX = "nai_recipe_target_";
+const LS_MODE_PREFIX = "nai_recipe_mode_";
+const LS_CHECKED_PREFIX = "nai_recipe_checked_";
 
 const STYLE_ELEMENT_ID = "nai-recipe-loader-styles";
 const MODAL_OVERLAY_ID = "nai-recipe-modal-overlay";
@@ -347,6 +349,61 @@ function rememberPromptTarget(sectionKey, nodeId) {
     } catch (_) {}
 }
 
+function getSavedPromptMode(sectionKey) {
+    try {
+        const saved = localStorage.getItem(`${LS_MODE_PREFIX}${sectionKey}`);
+        if (saved === "replace" || saved === "append" || saved === "prepend") {
+            return saved;
+        }
+    } catch (_) {}
+    return "replace";
+}
+
+function rememberPromptMode(sectionKey, mode) {
+    try {
+        localStorage.setItem(`${LS_MODE_PREFIX}${sectionKey}`, String(mode || "replace"));
+    } catch (_) {}
+}
+
+function getSavedSectionChecked(sectionKey, defaultVal = true) {
+    try {
+        const saved = localStorage.getItem(`${LS_CHECKED_PREFIX}${sectionKey}`);
+        if (saved === "1") return true;
+        if (saved === "0") return false;
+    } catch (_) {}
+    return Boolean(defaultVal);
+}
+
+function rememberSectionChecked(sectionKey, checked) {
+    try {
+        localStorage.setItem(`${LS_CHECKED_PREFIX}${sectionKey}`, checked ? "1" : "0");
+    } catch (_) {}
+}
+
+function mergePromptText(existing, incoming, mode) {
+    const nextRaw = String(incoming ?? "");
+    if (mode !== "append" && mode !== "prepend") {
+        return nextRaw;
+    }
+    const prevRaw = String(existing ?? "");
+    if (!prevRaw.trim()) return nextRaw;
+    if (!nextRaw.trim()) return prevRaw;
+
+    if (mode === "append") {
+        const left = prevRaw.trimEnd();
+        const right = nextRaw.trimStart().replace(/^[,，]\s*/, "");
+        if (!right) return prevRaw;
+        const joiner = /[,，]$/.test(left) ? " " : ", ";
+        return `${left}${joiner}${right}`;
+    }
+
+    const head = nextRaw.trimEnd();
+    const tail = prevRaw.trimStart().replace(/^[,，]\s*/, "");
+    if (!tail) return nextRaw;
+    const joiner = /[,，]$/.test(head) ? " " : ", ";
+    return `${head}${joiner}${tail}`;
+}
+
 function findSeedTargetNode() {
     const samplers = findNodesByTypes([
         "NAITextToImageSamplerV2",
@@ -409,9 +466,15 @@ function applySelectedSections(recipe, selections) {
         const cfg = selections[secKey];
         if (!cfg?.checked || recipe[secKey] === undefined) continue;
         const targetNode = getAllGraphNodes().find((n) => String(n.id) === String(cfg.targetNodeId));
-        if (targetNode && setWidgetValue(targetNode, "text", String(recipe[secKey]))) {
+        if (!targetNode) continue;
+        const textWidget = (targetNode.widgets || []).find((w) => w?.name === "text");
+        const mode = cfg.mode || "replace";
+        const mergedText = mergePromptText(textWidget?.value ?? "", String(recipe[secKey]), mode);
+        if (setWidgetValue(targetNode, "text", mergedText)) {
             rememberPromptTarget(secKey, targetNode.id);
-            applied.push(`${label} → ${getNodeDisplayLabel(targetNode)}`);
+            rememberPromptMode(secKey, mode);
+            const modeTag = mode === "append" ? "（追加到末尾）" : (mode === "prepend" ? "（插入到开头）" : "");
+            applied.push(`${label}${modeTag} → ${getNodeDisplayLabel(targetNode)}`);
         }
     }
 
@@ -696,6 +759,28 @@ function renderRecipeModal({ recipe, sourceLabel, filePath, historyItems, select
             <div style="font-size:12px;">请对反重力说「把提示词写入配方」，然后点击上方「读取最新配方」；或直接把 <code>.naicard.json</code> 文件拖进 ComfyUI 窗口。</div>`;
         body.appendChild(emptyBox);
     } else {
+        const createSectionCheckLabel = (secKey, titleText, available) => {
+            const label = document.createElement("label");
+            label.className = "nai-recipe-check-label";
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.disabled = !available;
+            cb.checked = available ? getSavedSectionChecked(secKey, true) : false;
+            cb.onchange = () => rememberSectionChecked(secKey, cb.checked);
+            const span = document.createElement("span");
+            span.textContent = titleText;
+            label.append(cb, span);
+            return {
+                label,
+                cb,
+                setChecked: (v) => {
+                    if (cb.disabled) return;
+                    cb.checked = Boolean(v);
+                    rememberSectionChecked(secKey, cb.checked);
+                },
+            };
+        };
+
         const addPromptSection = (secKey, titleStr, candidates, previewText) => {
             if (recipe[secKey] === undefined) return;
             const sec = document.createElement("div");
@@ -703,20 +788,16 @@ function renderRecipeModal({ recipe, sourceLabel, filePath, historyItems, select
             const head = document.createElement("div");
             head.className = "nai-recipe-section-head";
 
-            const checkLabel = document.createElement("label");
-            checkLabel.className = "nai-recipe-check-label";
-            const cb = document.createElement("input");
-            cb.type = "checkbox";
-            cb.checked = candidates.length > 0;
-            cb.disabled = candidates.length === 0;
-            const span = document.createElement("span");
-            span.textContent = titleStr;
-            checkLabel.append(cb, span);
+            const { label: checkLabel, cb, setChecked } = createSectionCheckLabel(
+                secKey,
+                titleStr,
+                candidates.length > 0
+            );
 
             const targetWrap = document.createElement("div");
-            targetWrap.style.cssText = "display:flex;align-items:center;gap:6px;font-size:12px;color:#a1a1aa;";
+            targetWrap.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#a1a1aa;";
             const targetText = document.createElement("span");
-            targetText.textContent = "填入目标节点：";
+            targetText.textContent = "目标：";
             const select = document.createElement("select");
             select.className = "nai-recipe-select";
 
@@ -735,19 +816,42 @@ function renderRecipeModal({ recipe, sourceLabel, filePath, historyItems, select
                     if (defaultNode && n.id === defaultNode.id) opt.selected = true;
                     select.appendChild(opt);
                 }
+                select.onchange = () => rememberPromptTarget(secKey, select.value);
             }
-            targetWrap.append(targetText, select);
+
+            const modeSelect = document.createElement("select");
+            modeSelect.className = "nai-recipe-select";
+            modeSelect.title = "选择是直接替换原提示词，还是在原有提示词基础上追加/前置";
+            const savedMode = getSavedPromptMode(secKey);
+            for (const [mVal, mLabel] of [
+                ["replace", "直接替换"],
+                ["append", "在原有后追加"],
+                ["prepend", "在原有前插入"],
+            ]) {
+                const opt = document.createElement("option");
+                opt.value = mVal;
+                opt.textContent = mLabel;
+                if (mVal === savedMode) opt.selected = true;
+                modeSelect.appendChild(opt);
+            }
+            if (candidates.length === 0) {
+                modeSelect.disabled = true;
+            } else {
+                modeSelect.onchange = () => rememberPromptMode(secKey, modeSelect.value);
+            }
+
+            targetWrap.append(targetText, select, modeSelect);
             head.append(checkLabel, targetWrap);
 
             const pre = document.createElement("div");
             pre.className = "nai-recipe-preview-box";
-            pre.textContent = previewText === "" ? "（空字符串 — 勾选后将清空目标输入框）" : previewText;
+            pre.textContent = previewText === "" ? "（空字符串 — 勾选后在「直接替换」模式下将清空目标输入框）" : previewText;
 
             sec.append(head, pre);
             body.appendChild(sec);
             sectionControls[secKey] = {
-                getState: () => ({ checked: cb.checked, targetNodeId: select.value }),
-                setChecked: (v) => { if (!cb.disabled) cb.checked = Boolean(v); },
+                getState: () => ({ checked: cb.checked, targetNodeId: select.value, mode: modeSelect.value }),
+                setChecked,
             };
         };
 
@@ -761,17 +865,14 @@ function renderRecipeModal({ recipe, sourceLabel, filePath, historyItems, select
             sec.className = "nai-recipe-section";
             const head = document.createElement("div");
             head.className = "nai-recipe-section-head";
-            const label = document.createElement("label");
-            label.className = "nai-recipe-check-label";
-            const cb = document.createElement("input");
-            cb.type = "checkbox";
-            cb.checked = charNodes.length > 0;
-            cb.disabled = charNodes.length === 0;
-            const title = document.createElement("span");
-            title.textContent = recipe.characters.length > 0
+            const charTitle = recipe.characters.length > 0
                 ? `角色分区（共 ${recipe.characters.length} 个角色）`
                 : "角色分区（清空为 0 个角色 · 防单人图串角色）";
-            label.append(cb, title);
+            const { label, cb, setChecked } = createSectionCheckLabel(
+                "characters",
+                charTitle,
+                charNodes.length > 0
+            );
 
             const targetSpan = document.createElement("span");
             targetSpan.style.cssText = "font-size:12px;color:#a1a1aa;";
@@ -796,7 +897,7 @@ function renderRecipeModal({ recipe, sourceLabel, filePath, historyItems, select
             body.appendChild(sec);
             sectionControls.characters = {
                 getState: () => ({ checked: cb.checked }),
-                setChecked: (v) => { if (!cb.disabled) cb.checked = Boolean(v); },
+                setChecked,
             };
         }
 
@@ -805,15 +906,11 @@ function renderRecipeModal({ recipe, sourceLabel, filePath, historyItems, select
             sec.className = "nai-recipe-section";
             const head = document.createElement("div");
             head.className = "nai-recipe-section-head";
-            const label = document.createElement("label");
-            label.className = "nai-recipe-check-label";
-            const cb = document.createElement("input");
-            cb.type = "checkbox";
-            cb.checked = coreNodes.length > 0;
-            cb.disabled = coreNodes.length === 0;
-            const title = document.createElement("span");
-            title.textContent = "核心参数（分辨率 / 步数 / CFG / 采样器 / 调度器）";
-            label.append(cb, title);
+            const { label, cb, setChecked } = createSectionCheckLabel(
+                "core_settings",
+                "核心参数（分辨率 / 步数 / CFG / 采样器 / 调度器）",
+                coreNodes.length > 0
+            );
             const targetSpan = document.createElement("span");
             targetSpan.style.cssText = "font-size:12px;color:#a1a1aa;";
             targetSpan.textContent = coreNodes.length > 0 ? `目标：${getNodeDisplayLabel(coreNodes[0])}` : "（未找到核心参数节点）";
@@ -831,7 +928,7 @@ function renderRecipeModal({ recipe, sourceLabel, filePath, historyItems, select
             body.appendChild(sec);
             sectionControls.core_settings = {
                 getState: () => ({ checked: cb.checked }),
-                setChecked: (v) => { if (!cb.disabled) cb.checked = Boolean(v); },
+                setChecked,
             };
         }
 
@@ -840,15 +937,11 @@ function renderRecipeModal({ recipe, sourceLabel, filePath, historyItems, select
             sec.className = "nai-recipe-section";
             const head = document.createElement("div");
             head.className = "nai-recipe-section-head";
-            const label = document.createElement("label");
-            label.className = "nai-recipe-check-label";
-            const cb = document.createElement("input");
-            cb.type = "checkbox";
-            cb.checked = advNodes.length > 0;
-            cb.disabled = advNodes.length === 0;
-            const title = document.createElement("span");
-            title.textContent = "高级参数（Variety+ / Rescale / SMEA 等）";
-            label.append(cb, title);
+            const { label, cb, setChecked } = createSectionCheckLabel(
+                "advanced_settings",
+                "高级参数（Variety+ / Rescale / SMEA 等）",
+                advNodes.length > 0
+            );
             const targetSpan = document.createElement("span");
             targetSpan.style.cssText = "font-size:12px;color:#a1a1aa;";
             targetSpan.textContent = advNodes.length > 0 ? `目标：${getNodeDisplayLabel(advNodes[0])}` : "（未找到高级参数节点）";
@@ -866,7 +959,7 @@ function renderRecipeModal({ recipe, sourceLabel, filePath, historyItems, select
             body.appendChild(sec);
             sectionControls.advanced_settings = {
                 getState: () => ({ checked: cb.checked }),
-                setChecked: (v) => { if (!cb.disabled) cb.checked = Boolean(v); },
+                setChecked,
             };
         }
 
@@ -875,15 +968,11 @@ function renderRecipeModal({ recipe, sourceLabel, filePath, historyItems, select
             sec.className = "nai-recipe-section";
             const head = document.createElement("div");
             head.className = "nai-recipe-section-head";
-            const label = document.createElement("label");
-            label.className = "nai-recipe-check-label";
-            const cb = document.createElement("input");
-            cb.type = "checkbox";
-            cb.checked = styleNodes.length > 0;
-            cb.disabled = styleNodes.length === 0;
-            const title = document.createElement("span");
-            title.textContent = "画风预设（浪白）";
-            label.append(cb, title);
+            const { label, cb, setChecked } = createSectionCheckLabel(
+                "style_preset",
+                "画风预设（浪白）",
+                styleNodes.length > 0
+            );
             const targetSpan = document.createElement("span");
             targetSpan.style.cssText = "font-size:12px;color:#a1a1aa;";
             targetSpan.textContent = styleNodes.length > 0 ? `目标：${getNodeDisplayLabel(styleNodes[0])}` : "（未找到画风预设节点）";
@@ -917,7 +1006,7 @@ function renderRecipeModal({ recipe, sourceLabel, filePath, historyItems, select
             body.appendChild(sec);
             sectionControls.style_preset = {
                 getState: () => ({ checked: cb.checked }),
-                setChecked: (v) => { if (!cb.disabled) cb.checked = Boolean(v); },
+                setChecked,
             };
         }
 
@@ -926,15 +1015,11 @@ function renderRecipeModal({ recipe, sourceLabel, filePath, historyItems, select
             sec.className = "nai-recipe-section";
             const head = document.createElement("div");
             head.className = "nai-recipe-section-head";
-            const label = document.createElement("label");
-            label.className = "nai-recipe-check-label";
-            const cb = document.createElement("input");
-            cb.type = "checkbox";
-            cb.checked = Boolean(seedTarget);
-            cb.disabled = !seedTarget;
-            const title = document.createElement("span");
-            title.textContent = `随机种子（Seed: ${recipe.seed}）`;
-            label.append(cb, title);
+            const { label, cb, setChecked } = createSectionCheckLabel(
+                "seed",
+                `随机种子（Seed: ${recipe.seed}）`,
+                Boolean(seedTarget)
+            );
             const targetSpan = document.createElement("span");
             targetSpan.style.cssText = "font-size:12px;color:#a1a1aa;";
             targetSpan.textContent = seedTarget ? `目标：${seedTarget.label}` : "（未找到 Seed 节点）";
@@ -943,7 +1028,7 @@ function renderRecipeModal({ recipe, sourceLabel, filePath, historyItems, select
             body.appendChild(sec);
             sectionControls.seed = {
                 getState: () => ({ checked: cb.checked }),
-                setChecked: (v) => { if (!cb.disabled) cb.checked = Boolean(v); },
+                setChecked,
             };
         }
     }
