@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from . import client_patch  # noqa: F401
+from . import preview_ps_bridge  # noqa: F401
 from .modular_registry_v2 import (
     NODE_CLASS_MAPPINGS as MODULAR_NODE_CLASS_MAPPINGS,
     NODE_DISPLAY_NAME_MAPPINGS as MODULAR_NODE_DISPLAY_NAME_MAPPINGS,

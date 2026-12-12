@@ -15,6 +15,7 @@ settings.stylePromptPresets 里，预览图放在
 
 import json
 import os
+from urllib.parse import quote
 
 import numpy as np
 import torch
@@ -274,29 +275,43 @@ class NAIStylePresetList:
 
 # ---------------------------------------------------------------- HTTP 路由
 # 前端扩展通过这两个接口拿缩略图列表和图片本体。
-try:
-    from aiohttp import web
-    from server import PromptServer
+def register_routes() -> None:
+    try:
+        from aiohttp import web
+        from server import PromptServer
+    except Exception:  # 没有 server 模块时（例如离线跑测试）跳过路由
+        return
 
-    @PromptServer.instance.routes.get("/nai_style/images")
+    routes = getattr(getattr(PromptServer, "instance", None), "routes", None)
+    if routes is None:
+        return
+
+    @routes.get("/nai_style/images")
     async def _nai_style_images(request):
         label = request.query.get("preset", "")
         entry = _entries().get(label)
+        no_store = {"Cache-Control": "no-store"}
         if entry is None:
-            return web.json_response({"preset": label, "images": []})
+            return web.json_response({"preset": label, "images": []}, headers=no_store)
         files = _preview_files(entry["id"])
-        return web.json_response({
-            "preset": label,
-            "name": entry["name"],
-            "group": entry["group"],
-            "id": entry["id"],
-            "images": [
-                {"name": name, "url": f"/nai_style/file?preset={entry['id']}&name={name}"}
-                for name, _ in files
-            ],
-        })
+        return web.json_response(
+            {
+                "preset": label,
+                "name": entry["name"],
+                "group": entry["group"],
+                "id": entry["id"],
+                "images": [
+                    {
+                        "name": name,
+                        "url": f"/nai_style/file?preset={quote(str(entry['id']), safe='')}&name={quote(name, safe='')}",
+                    }
+                    for name, _ in files
+                ],
+            },
+            headers=no_store,
+        )
 
-    @PromptServer.instance.routes.get("/nai_style/file")
+    @routes.get("/nai_style/file")
     async def _nai_style_file(request):
         preset_id = request.query.get("preset", "")
         name = os.path.basename(request.query.get("name", ""))
@@ -308,10 +323,10 @@ try:
             raise web.HTTPNotFound()
         if os.path.splitext(name)[1].lower() not in IMAGE_EXTS or not os.path.isfile(target):
             raise web.HTTPNotFound()
-        return web.FileResponse(target)
+        return web.FileResponse(target, headers={"Cache-Control": "no-store"})
 
-except Exception:  # 没有 server 模块时（例如离线跑测试）跳过路由
-    pass
+
+register_routes()
 
 
 NODE_CLASS_MAPPINGS = {

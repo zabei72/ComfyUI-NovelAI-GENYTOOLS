@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from urllib.parse import quote
 
 from .account import AccountCache
@@ -12,6 +13,15 @@ from .auth_config import (
     official_novelai_login,
     register_cache_clearer,
     validate_account_connection,
+)
+from .preview_ps_bridge import get_prefs, send_image_to_photoshop, update_prefs
+from .recipe_bridge import (
+    get_latest_recipe_meta,
+    list_recipe_history,
+    normalize_recipe,
+    read_latest_recipe,
+    read_recipe_history_item,
+    save_latest_recipe,
 )
 from .routes import get_token
 from .vibe_export import extract_vibe_previews
@@ -212,6 +222,93 @@ def register_routes() -> None:
                                 headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
         except Exception as exc:
             return web.json_response({"error": str(exc)}, status=404)
+
+    @routes.get("/novelai_v2/prefs")
+    async def get_bridge_prefs(_request):
+        try:
+            return web.json_response({"ok": True, **get_prefs()})
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+
+    @routes.post("/novelai_v2/prefs")
+    async def set_bridge_prefs(request):
+        try:
+            payload = await request.json()
+            updated = update_prefs(payload)
+            return web.json_response({"ok": True, **updated})
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+
+    @routes.post("/novelai_v2/send_to_photoshop")
+    async def route_send_to_photoshop(request):
+        try:
+            payload = await request.json()
+            if not isinstance(payload, dict):
+                raise ValueError("请求体必须是 JSON 对象。")
+            result = await asyncio.to_thread(
+                send_image_to_photoshop,
+                filename=str(payload.get("filename") or ""),
+                subfolder=str(payload.get("subfolder") or ""),
+                image_type=str(payload.get("type") or "temp"),
+                mode=str(payload.get("mode") or "new_document"),
+                layer_name=str(payload.get("layer_name") or ""),
+            )
+            return web.json_response(result)
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400)
+
+    no_store_headers = {"Cache-Control": "no-store"}
+
+    @routes.get("/novelai_v2/recipe/status")
+    async def route_recipe_status(_request):
+        try:
+            data = await asyncio.to_thread(get_latest_recipe_meta)
+            return web.json_response(data, headers=no_store_headers)
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400, headers=no_store_headers)
+
+    @routes.get("/novelai_v2/recipe/latest")
+    async def route_recipe_latest(_request):
+        try:
+            data = await asyncio.to_thread(read_latest_recipe)
+            return web.json_response(data, headers=no_store_headers)
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400, headers=no_store_headers)
+
+    @routes.get("/novelai_v2/recipe/history")
+    async def route_recipe_history(_request):
+        try:
+            items = await asyncio.to_thread(list_recipe_history)
+            return web.json_response({"ok": True, "items": items}, headers=no_store_headers)
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400, headers=no_store_headers)
+
+    @routes.get("/novelai_v2/recipe/history/{item_id}")
+    async def route_recipe_history_item(request):
+        try:
+            item_id = request.match_info.get("item_id", "")
+            data = await asyncio.to_thread(read_recipe_history_item, item_id)
+            return web.json_response(data, headers=no_store_headers)
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=404, headers=no_store_headers)
+
+    @routes.post("/novelai_v2/recipe/save")
+    async def route_recipe_save(request):
+        try:
+            payload = await request.json()
+            data = await asyncio.to_thread(save_latest_recipe, payload)
+            return web.json_response(data, headers=no_store_headers)
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400, headers=no_store_headers)
+
+    @routes.post("/novelai_v2/recipe/parse")
+    async def route_recipe_parse(request):
+        try:
+            payload = await request.json()
+            normalized = normalize_recipe(payload)
+            return web.json_response({"ok": True, "recipe": normalized}, headers=no_store_headers)
+        except Exception as exc:
+            return web.json_response({"ok": False, "error": str(exc)}, status=400, headers=no_store_headers)
 
 
 register_routes()

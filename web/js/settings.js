@@ -697,7 +697,18 @@ function setupOpusUsageCard(node) {
     }
 
     function resizeNode() {
-        setTimeout(() => {
+        node._naiReloadRoles = () => {
+        try {
+            const parsed = JSON.parse(storage.value || "[]");
+            roles = Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+            roles = [];
+        }
+        render();
+        node.setDirtyCanvas(true, true);
+    };
+
+    setTimeout(() => {
             const size = node.computeSize?.();
             if (size) node.setSize([Math.max(320, Number(node.size?.[0] || size[0])), size[1]]);
             node.setDirtyCanvas(true, true);
@@ -1078,6 +1089,17 @@ for (const eventName of ["pointerdown", "mousedown", "mouseup", "click", "dblcli
         const marker = `${size ? size.join("x") : "none"}:${linkedModel(node) || "none"}`;
         if (marker !== previousSize) { previousSize = marker; render(); }
     };
+    node._naiReloadRoles = () => {
+        try {
+            const parsed = JSON.parse(storage.value || "[]");
+            roles = Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+            roles = [];
+        }
+        render();
+        node.setDirtyCanvas(true, true);
+    };
+
     setTimeout(() => {
         try { roles = JSON.parse(storage.value || "[]"); } catch (_) {}
         if (!node.__naiRoleEditorSized) {
