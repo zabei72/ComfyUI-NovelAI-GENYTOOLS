@@ -1,13 +1,18 @@
-# ComfyUI-NovelAI-GENYTOOLS
+# ComfyUI-NovelAI-Pro
 
-> **原作声明与致谢**：本仓库基于原作者 **[XTOGENY](https://github.com/XTOGENY)** 的开源项目 **[XTOGENY/ComfyUI-NovelAI-GENYTOOLS](https://github.com/XTOGENY/ComfyUI-NovelAI-GENYTOOLS)** 二次修改与整合，完整保留原作者提交历史与 MIT 协议。
+> **原作声明与致谢**：本仓库为个人独立维护增强版（`ComfyUI-NovelAI-Pro`），基于原作者 **[XTOGENY](https://github.com/XTOGENY)** 的开源项目 **[XTOGENY/ComfyUI-NovelAI-GENYTOOLS](https://github.com/XTOGENY/ComfyUI-NovelAI-GENYTOOLS)** 二次修改与整合，完整保留原作者提交历史与 MIT 协议。
+>
+> ⚠️ **安装注意**：为无缝兼容原有工作流节点 ID（`NAI*V2`），请与原版 `ComfyUI-NovelAI-GENYTOOLS` **二选一安装**（不要在 `custom_nodes` 下同时保留两个文件夹）。
 >
 > **本分支新增与整合内容**：
+> - **多账号与第三方中转站一键切换**：支持官方 Token、官方账号密码/2FA 登录及自建/公益第三方中转站多配置管理与一键切换（配置本地存储，绝不进入工作流 JSON）。
+> - **预览无数据补丁 & 一键直发 Photoshop**：开启后原生 `PreviewImage` 自动剥离 PNG 元数据与 NovelAI 隐写；选中图片节点即可从 Nodes 2.0 悬浮工具条一键以无数据新文档或顶层新图层发往 Photoshop（不依赖 PS UXP 插件）。
+> - **提示词/参数配方桥（`Alt+L` / 拖拽 `.naicard.json`）**：支持一键读取本地固定配方文件与最近 20 条历史快照，弹出可视化预览勾选卡片，按槽位独立选择目标节点（甲/乙）与替换/追加/插入模式，并自动记忆用户偏好。
 > - **NovelAI V5 精准参考支持**：支持 V5 专属参考类型（服装、角色优先同款服装、角色与风格可换装）、V5 分辨率分桶裁剪及 `director_reference_images_cached` 请求结构，并可与角色分区在 `NAI_PIPE` 中串联共用。
 > - **保存到指定目录（`SaveToFolderNAI`）**：支持绝对路径、日期/Seed 占位符、单/双格式及双目录独立保存（第一份 PNG 保留 ComfyUI 元数据；第二份支持无损 PNG 彻底清除 ComfyUI 元数据与 NovelAI Alpha/RGB 像素隐写）。
-> - **浪白 NovelAI Studio 风格预设（`NAIStylePreset` / `NAIStylePresetImages` / `NAIStylePresetList`）**：自动读取本机浪白 NovelAI Studio 风格库，并在 ComfyUI 节点内直接显示 3×3 缩略图预览。
+> - **浪白 NovelAI Studio 风格预设（`NAIStylePreset` / `NAIStylePresetImages` / `NAIStylePresetList`）**：按浪白软件自定义分组与 `sortOrder` 实时同步预设顺序，并在 ComfyUI 节点内直接显示 3×3 缩略图预览。
 
-![ComfyUI-NovelAI-GENYTOOLS 项目封面](docs/assets/ComfyUI-NovelAI-GENYTOOLS-cover.png)
+![ComfyUI-NovelAI-Pro 项目封面](docs/assets/ComfyUI-NovelAI-GENYTOOLS-cover.png)
 
 一个面向 ComfyUI 的 NovelAI 图像生成与编辑节点包。它把 NovelAI 的模型、提示词、生成参数、角色分区、Vibe、精准参考和采样器拆成可自由连接的模块，并补充批量任务、XY 参数对比、分块放大、图片保存和元数据读取能力。
 
@@ -169,11 +174,11 @@ V5 Full 支持原生 V5 局部重绘；V5 Curated 当前使用 V4.5 Curated Inpa
 ### 方法一：下载 ZIP
 
 1. 从 GitHub Releases 下载压缩包。
-2. 解压到 `ComfyUI/custom_nodes/ComfyUI-NovelAI-GENYTOOLS`。
+2. 解压到 `ComfyUI/custom_nodes/ComfyUI-NovelAI-Pro`。
 3. 安装依赖：
 
 ```powershell
-pip install -r ComfyUI/custom_nodes/ComfyUI-NovelAI-GENYTOOLS/requirements.txt
+pip install -r ComfyUI/custom_nodes/ComfyUI-NovelAI-Pro/requirements.txt
 ```
 
 4. 通过自己的启动器重启 ComfyUI。
@@ -182,8 +187,8 @@ pip install -r ComfyUI/custom_nodes/ComfyUI-NovelAI-GENYTOOLS/requirements.txt
 
 ```powershell
 cd ComfyUI/custom_nodes
-git clone https://github.com/XTOGENY/ComfyUI-NovelAI-GENYTOOLS.git
-pip install -r ComfyUI-NovelAI-GENYTOOLS/requirements.txt
+git clone https://github.com/zabei72/ComfyUI-NovelAI-Pro.git
+pip install -r ComfyUI-NovelAI-Pro/requirements.txt
 ```
 
 ## 配置 NovelAI Token

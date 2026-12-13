@@ -1,5 +1,5 @@
 [project]
-name = "novelai-genytools"
+name = "comfyui-novelai-pro"
 version = "3.0.2"
 description = "NovelAI V5 generation, refinement, references, Director Tools and tiled upscale nodes for ComfyUI"
 license = { file = "LICENSE" }
@@ -12,12 +12,12 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/XTOGENY/ComfyUI-NovelAI-GENYTOOLS"
-"Bug Tracker" = "https://github.com/XTOGENY/ComfyUI-NovelAI-GENYTOOLS/issues"
+Repository = "https://github.com/zabei72/ComfyUI-NovelAI-Pro"
+"Bug Tracker" = "https://github.com/zabei72/ComfyUI-NovelAI-Pro/issues"
 
 [tool.comfy]
-PublisherId = "geny"
-DisplayName = "NovelAI GENYTOOLS"
+PublisherId = "zabei72"
+DisplayName = "NovelAI Pro"
 
 [tool.setuptools]
 py-modules = []
