@@ -37,6 +37,76 @@ EMPTY_CHOICE = "（风格库为空或未找到软件配置）"
 _cache = {"mtime": None, "options": None, "entries": {}}
 
 
+def _as_float(value):
+    """安全将排序数值字段转为 float，缺失或非法时返回 None。"""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _sort_presets(presets, sort_mode="custom", groups=None):
+    """按浪白软件的分组顺序（stylePromptPresetGroups）与排序方式重排预设列表。"""
+    group_list = groups if isinstance(groups, list) else []
+    group_rank = {
+        str(g).strip(): idx
+        for idx, g in enumerate(group_list)
+        if isinstance(g, str) and g.strip()
+    }
+    fallback_group_rank = len(group_rank)
+
+    indexed = []
+    for orig_idx, preset in enumerate(presets or []):
+        if not isinstance(preset, dict) or not preset.get("prompt"):
+            continue
+        group = (preset.get("group") or "Default").strip()
+        g_rank = group_rank.get(group, fallback_group_rank)
+        indexed.append((orig_idx, g_rank, preset))
+
+    mode = str(sort_mode or "custom").strip().lower()
+
+    if mode in ("usage", "usagecount", "mostused", "most_used"):
+        indexed.sort(key=lambda item: (
+            item[1],
+            -(_as_float(item[2].get("usageCount")) or 0.0),
+            item[0],
+        ))
+    elif mode == "rating":
+        indexed.sort(key=lambda item: (
+            item[1],
+            -(_as_float(item[2].get("rating")) or 0.0),
+            item[0],
+        ))
+    elif mode in ("name", "name_asc"):
+        indexed.sort(key=lambda item: (
+            item[1],
+            str(item[2].get("name") or "未命名").strip().lower(),
+            item[0],
+        ))
+    elif mode in ("newest", "created_desc", "createdat"):
+        # Timsort 稳定排序：先按创建时间降序（同时间按原索引升序），再按分组升序
+        indexed.sort(key=lambda item: item[0])
+        indexed.sort(key=lambda item: str(item[2].get("createdAt") or ""), reverse=True)
+        indexed.sort(key=lambda item: item[1])
+    elif mode in ("oldest", "created_asc"):
+        indexed.sort(key=lambda item: (
+            item[1],
+            str(item[2].get("createdAt") or ""),
+            item[0],
+        ))
+    else:
+        def _custom_key(item):
+            orig_idx, g_rank, preset = item
+            order = _as_float(preset.get("sortOrder"))
+            return (g_rank, 0 if order is not None else 1, order if order is not None else 0.0, orig_idx)
+
+        indexed.sort(key=_custom_key)
+
+    return [item[2] for item in indexed]
+
+
 def _read_presets():
     """读取风格预设，按 settings 文件修改时间缓存。"""
     try:
@@ -51,9 +121,14 @@ def _read_presets():
     try:
         with open(STUDIO_SETTINGS, "r", encoding="utf-8") as handle:
             data = json.load(handle)
-        presets = (data.get("settings") or {}).get("stylePromptPresets") or []
+        settings = data.get("settings") or {}
+        presets = settings.get("stylePromptPresets") or []
+        groups = settings.get("stylePromptPresetGroups") or []
+        sort_mode = settings.get("stylePromptPresetSort") or "custom"
     except (OSError, ValueError):
-        presets = []
+        presets, groups, sort_mode = [], [], "custom"
+
+    presets = _sort_presets(presets, sort_mode=sort_mode, groups=groups)
 
     options, entries, used = [], {}, set()
     for preset in presets:

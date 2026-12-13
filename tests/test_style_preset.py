@@ -126,6 +126,62 @@ class StylePresetRoutesTests(unittest.TestCase):
         with self.assertRaises(web.HTTPNotFound):
             asyncio.run(handlers[("GET", "/nai_style/file")](req_bad))
 
+    def _write_settings(self, presets, sort_mode="custom", groups=None):
+        payload = {
+            "settings": {
+                "stylePromptPresetSort": sort_mode,
+                "stylePromptPresetGroups": groups if groups is not None else ["Default", "自定义组"],
+                "stylePromptPresets": presets,
+            }
+        }
+        self.settings_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        style_preset._cache.update({"mtime": None, "options": None, "entries": {}})
+
+    def test_custom_sort_follows_groups_and_sort_order(self):
+        self._write_settings(
+            sort_mode="custom",
+            groups=["Default", "二组"],
+            presets=[
+                {"id": "1", "name": "D-后", "group": "Default", "prompt": "p1", "sortOrder": 4},
+                {"id": "2", "name": "G2-先", "group": "二组", "prompt": "p2", "sortOrder": 10},
+                {"id": "3", "name": "D-无序兜底", "group": "Default", "prompt": "p3"},
+                {"id": "4", "name": "D-先", "group": "Default", "prompt": "p4", "sortOrder": 1},
+                {"id": "5", "name": "未知组", "group": "其他", "prompt": "p5", "sortOrder": 0},
+            ],
+        )
+        options = style_preset._read_presets()
+        self.assertEqual(
+            options,
+            [
+                "Default / D-先",
+                "Default / D-后",
+                "Default / D-无序兜底",
+                "二组 / G2-先",
+                "其他 / 未知组",
+            ],
+        )
+        list_text, = style_preset.NAIStylePresetList().dump("只看名称")
+        self.assertEqual(list_text.splitlines(), options)
+
+    def test_other_sort_modes_handle_none_values(self):
+        sample = [
+            {"id": "a", "name": "Beta", "group": "Default", "prompt": "pa", "usageCount": None, "rating": None, "createdAt": "2026-10-01T00:00:00Z"},
+            {"id": "b", "name": "Alpha", "group": "Default", "prompt": "pb", "usageCount": 12, "rating": 3, "createdAt": "2026-12-01T00:00:00Z"},
+            {"id": "c", "name": "Gamma", "group": "Default", "prompt": "pc", "usageCount": 5, "rating": 5, "createdAt": "2026-11-01T00:00:00Z"},
+        ]
+
+        self._write_settings(sample, sort_mode="usage", groups=["Default"])
+        self.assertEqual(style_preset._read_presets(), ["Default / Alpha", "Default / Gamma", "Default / Beta"])
+
+        self._write_settings(sample, sort_mode="rating", groups=["Default"])
+        self.assertEqual(style_preset._read_presets(), ["Default / Gamma", "Default / Alpha", "Default / Beta"])
+
+        self._write_settings(sample, sort_mode="name", groups=["Default"])
+        self.assertEqual(style_preset._read_presets(), ["Default / Alpha", "Default / Beta", "Default / Gamma"])
+
+        self._write_settings(sample, sort_mode="newest", groups=["Default"])
+        self.assertEqual(style_preset._read_presets(), ["Default / Alpha", "Default / Gamma", "Default / Beta"])
+
 
 if __name__ == "__main__":
     unittest.main()
