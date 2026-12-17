@@ -134,13 +134,13 @@ export function renderWorkbenchTab(container, ctx) {
 
     const posMain = posNodes.find((n) => (n.title || "").includes("甲")) || posNodes[0];
     const posExtra = posNodes.find((n) => (n.title || "").includes("乙")) || posNodes[1];
-    const negMain = negNodes.find((n) => (n.title || "").includes("乙")) || negNodes[1] || negNodes[0];
     const negBase = negNodes.find((n) => (n.title || "").includes("甲")) || negNodes[0];
+    const negMain = negNodes.find((n) => (n.title || "").includes("乙")) || negNodes[1];
 
-    const addPromptField = (node, labelText, placeholder) => {
+    const addPromptField = (host, node, labelText, placeholder) => {
         if (!node) return;
         const wrap = document.createElement("div");
-        wrap.style.marginBottom = "10px";
+        wrap.style.marginTop = "8px";
         const lbl = document.createElement("label");
         lbl.className = "field-label";
         lbl.textContent = `${labelText}（#${node.id} ${node.title || ""}）`;
@@ -150,42 +150,105 @@ export function renderWorkbenchTab(container, ctx) {
         ta.value = String(getWidgetValue(state, node, "text", "") || "");
         ta.oninput = () => setWidgetValue(state, node, "text", ta.value);
         wrap.append(lbl, ta);
-        promptCard.appendChild(wrap);
+        host.appendChild(wrap);
     };
 
-    addPromptField(posMain, "正面提示词（主）", "输入角色、构图、服饰、神态与画面标签…");
-    if (posExtra && posExtra !== posMain) {
-        const det = document.createElement("details");
-        det.style.marginBottom = "8px";
-        const sum = document.createElement("summary");
-        sum.style.cssText = "font-size:13px;color:var(--text-2);cursor:pointer;padding:4px 0;";
-        const curExtra = String(getWidgetValue(state, posExtra, "text", "") || "").trim();
-        sum.textContent = curExtra ? `正面补充词（已填 ${curExtra.length} 字）` : "展开正面补充词（乙）";
-        det.appendChild(sum);
-        const ta = document.createElement("textarea");
-        ta.className = "textarea";
-        ta.style.marginTop = "6px";
-        ta.value = curExtra;
-        ta.oninput = () => setWidgetValue(state, posExtra, "text", ta.value);
-        det.appendChild(ta);
-        promptCard.appendChild(det);
-    }
+    const renderDualPromptGroup = ({
+        groupTitle,
+        modeKey,
+        defaultMode,
+        nodeA,
+        labelA,
+        placeholderA,
+        nodeB,
+        labelB,
+        placeholderB,
+    }) => {
+        if (!nodeA && !nodeB) return;
+        const section = document.createElement("div");
+        section.style.cssText = "padding-top:10px;border-top:1px solid var(--border);margin-top:10px;";
 
-    addPromptField(negMain, "负面提示词（本图）", "仅针对本张图额外避坑的词（留空不干扰通用负面底料）…");
-    if (negBase && negBase !== negMain) {
-        const det = document.createElement("details");
-        const sum = document.createElement("summary");
-        sum.style.cssText = "font-size:13px;color:var(--text-2);cursor:pointer;padding:4px 0;";
-        sum.textContent = "查看/修改通用负面底料（负面甲）";
-        det.appendChild(sum);
-        const ta = document.createElement("textarea");
-        ta.className = "textarea";
-        ta.style.marginTop = "6px";
-        ta.value = String(getWidgetValue(state, negBase, "text", "") || "");
-        ta.oninput = () => setWidgetValue(state, negBase, "text", ta.value);
-        det.appendChild(ta);
-        promptCard.appendChild(det);
-    }
+        const topRow = document.createElement("div");
+        topRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;";
+        const titleEl = document.createElement("span");
+        titleEl.style.cssText = "font-size:13px;font-weight:600;color:var(--text);";
+        titleEl.textContent = groupTitle;
+
+        const hasB = Boolean(nodeB && nodeB !== nodeA);
+        const curMode = hasB ? (state[modeKey] || defaultMode) : "a";
+
+        const seg = document.createElement("div");
+        seg.className = "segmented";
+
+        const textLen = (n) => String(getWidgetValue(state, n, "text", "") || "").trim().length;
+        const slots = hasB
+            ? [
+                  ["a", textLen(nodeA) ? "甲 · 已填" : "甲"],
+                  ["b", textLen(nodeB) ? "乙 · 已填" : "乙"],
+                  ["both", "甲+乙"],
+              ]
+            : [["a", "甲"]];
+
+        const boxesHost = document.createElement("div");
+
+        const renderBoxes = (modeVal) => {
+            boxesHost.innerHTML = "";
+            if (modeVal === "a" || modeVal === "both") {
+                addPromptField(boxesHost, nodeA, labelA, placeholderA);
+            }
+            if (hasB && (modeVal === "b" || modeVal === "both")) {
+                addPromptField(boxesHost, nodeB, labelB, placeholderB);
+            }
+        };
+
+        for (const [mVal, mText] of slots) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.style.minHeight = "32px";
+            btn.style.fontSize = "12px";
+            btn.style.padding = "0 10px";
+            btn.className = curMode === mVal ? "active-accent" : "";
+            btn.textContent = mText;
+            btn.onclick = () => {
+                state[modeKey] = mVal;
+                seg.querySelectorAll("button").forEach((b, i) => {
+                    b.className = slots[i][0] === mVal ? "active-accent" : "";
+                });
+                renderBoxes(mVal);
+            };
+            seg.appendChild(btn);
+        }
+
+        topRow.append(titleEl, seg);
+        section.append(topRow, boxesHost);
+        renderBoxes(curMode);
+        promptCard.appendChild(section);
+    };
+
+    renderDualPromptGroup({
+        groupTitle: "正面提示词（甲接画风 / 乙直拼）",
+        modeKey: "posSlotMode",
+        defaultMode: "a",
+        nodeA: posMain,
+        labelA: "正面甲（进入浪白画风前缀）",
+        placeholderA: "输入角色、构图、服饰、神态与画面标签…",
+        nodeB: posExtra,
+        labelB: "正面乙（绕过画风或追加补充词）",
+        placeholderB: "想绕过画风或额外拼接到末尾的正向提示词…",
+    });
+
+    renderDualPromptGroup({
+        groupTitle: "负面提示词（甲通用底料 / 乙本图补充）",
+        modeKey: "negSlotMode",
+        defaultMode: "b",
+        nodeA: negBase,
+        labelA: "负面甲（通用防崩底料）",
+        placeholderA: "全局通用负面提示词…",
+        nodeB: negMain,
+        labelB: "负面乙（本图额外负面）",
+        placeholderB: "仅针对本张图额外排除的元素（如不需要可直接留空）…",
+    });
+
     container.appendChild(promptCard);
 
     // 3. 浪白风格预设（带缩略图预览）

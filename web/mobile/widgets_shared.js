@@ -287,6 +287,47 @@ export function renderCharacterRegionControl({ state, charNode, coreNode, onChan
 
     const renderAll = () => {
         pad.innerHTML = "";
+        listWrap.innerHTML = "";
+
+        const dotRefs = [];
+        const titleRefs = [];
+        const xInputRefs = [];
+        const yInputRefs = [];
+        const aiCbRefs = [];
+
+        const syncRoleUiInPlace = (idx, syncInputs = true) => {
+            const r = roles[idx];
+            if (!r) return;
+            const x = Math.max(0, Math.min(1, Number(r.x ?? 0.5)));
+            const y = Math.max(0, Math.min(1, Number(r.y ?? 0.5)));
+            r.x = Math.round(x * 1000) / 1000;
+            r.y = Math.round(y * 1000) / 1000;
+            r.col = Math.min(4, Math.max(0, Math.floor(r.x * 5)));
+            r.row = Math.min(4, Math.max(0, Math.floor(r.y * 5)));
+
+            const dot = dotRefs[idx];
+            if (dot) {
+                dot.style.left = `${r.x * 100}%`;
+                dot.style.top = `${r.y * 100}%`;
+                dot.classList.toggle("ai", r.ai_choice !== false);
+            }
+            const titleEl = titleRefs[idx];
+            if (titleEl) {
+                titleEl.textContent = `角色 ${idx + 1} · ${r.ai_choice !== false ? "AI 决定位置" : `X ${r.x.toFixed(3)} · Y ${r.y.toFixed(3)}`}`;
+            }
+            const aiCb = aiCbRefs[idx];
+            if (aiCb) aiCb.checked = r.ai_choice !== false;
+
+            if (syncInputs) {
+                if (xInputRefs[idx] && document.activeElement !== xInputRefs[idx]) {
+                    xInputRefs[idx].value = r.x.toFixed(2);
+                }
+                if (yInputRefs[idx] && document.activeElement !== yInputRefs[idx]) {
+                    yInputRefs[idx].value = r.y.toFixed(2);
+                }
+            }
+        };
+
         roles.forEach((role, idx) => {
             const x = Math.max(0, Math.min(1, Number(role.x ?? 0.5)));
             const y = Math.max(0, Math.min(1, Number(role.y ?? 0.5)));
@@ -298,6 +339,7 @@ export function renderCharacterRegionControl({ state, charNode, coreNode, onChan
             dot.style.left = `${x * 100}%`;
             dot.style.top = `${y * 100}%`;
             dot.textContent = String(idx + 1);
+            dotRefs[idx] = dot;
 
             const moveDot = (clientX, clientY) => {
                 const rect = pad.getBoundingClientRect();
@@ -305,12 +347,8 @@ export function renderCharacterRegionControl({ state, charNode, coreNode, onChan
                 const ny = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
                 role.x = Math.round(nx * 1000) / 1000;
                 role.y = Math.round(ny * 1000) / 1000;
-                role.col = Math.min(4, Math.max(0, Math.floor(role.x * 5)));
-                role.row = Math.min(4, Math.max(0, Math.floor(role.y * 5)));
                 role.ai_choice = false;
-                dot.style.left = `${role.x * 100}%`;
-                dot.style.top = `${role.y * 100}%`;
-                dot.classList.remove("ai");
+                syncRoleUiInPlace(idx, true);
                 persistRoles();
             };
 
@@ -318,13 +356,13 @@ export function renderCharacterRegionControl({ state, charNode, coreNode, onChan
                 e.preventDefault();
                 e.stopPropagation();
                 selectedIndex = idx;
+                dotRefs.forEach((d, di) => d?.classList.toggle("selected", di === idx));
                 dot.setPointerCapture?.(e.pointerId);
                 const onMove = (ev) => moveDot(ev.clientX, ev.clientY);
                 const onUp = () => {
                     dot.removeEventListener("pointermove", onMove);
                     dot.removeEventListener("pointerup", onUp);
                     dot.removeEventListener("pointercancel", onUp);
-                    renderAll();
                 };
                 dot.addEventListener("pointermove", onMove);
                 dot.addEventListener("pointerup", onUp);
@@ -333,7 +371,6 @@ export function renderCharacterRegionControl({ state, charNode, coreNode, onChan
             pad.appendChild(dot);
         });
 
-        listWrap.innerHTML = "";
         if (!roles.length) {
             const empty = document.createElement("div");
             empty.style.cssText = "font-size:13px;color:var(--text-3);text-align:center;padding:8px 0;";
@@ -349,7 +386,8 @@ export function renderCharacterRegionControl({ state, charNode, coreNode, onChan
             head.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;";
             const title = document.createElement("span");
             title.style.cssText = "font-size:13px;font-weight:600;";
-            title.textContent = `角色 ${idx + 1} · ${role.ai_choice !== false ? "AI 决定位置" : `X ${Number(role.x).toFixed(2)} · Y ${Number(role.y).toFixed(2)}`}`;
+            title.textContent = `角色 ${idx + 1} · ${role.ai_choice !== false ? "AI 决定位置" : `X ${Number(role.x).toFixed(3)} · Y ${Number(role.y).toFixed(3)}`}`;
+            titleRefs[idx] = title;
 
             const delBtn = document.createElement("button");
             delBtn.type = "button";
@@ -359,7 +397,7 @@ export function renderCharacterRegionControl({ state, charNode, coreNode, onChan
             delBtn.onclick = () => {
                 roles.splice(idx, 1);
                 persistRoles();
-                renderAll();
+                onChange?.();
             };
             head.append(title, delBtn);
 
@@ -383,6 +421,104 @@ export function renderCharacterRegionControl({ state, charNode, coreNode, onChan
                 persistRoles();
             };
 
+            // 手动坐标数值控制区（X / Y 输入 + ±0.05 步进 + 常用点位）
+            const coordBox = document.createElement("div");
+            coordBox.style.cssText = "background:#11131a;border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:8px;";
+
+            const coordGrid = document.createElement("div");
+            coordGrid.className = "grid-2";
+
+            const buildAxisControl = (axisKey, axisLabel, refArr) => {
+                const wrap = document.createElement("div");
+                wrap.style.cssText = "display:flex;flex-direction:column;gap:4px;";
+                const lbl = document.createElement("span");
+                lbl.style.cssText = "font-size:11px;color:var(--text-2);";
+                lbl.textContent = `${axisLabel} (0~1)`;
+
+                const ctrlRow = document.createElement("div");
+                ctrlRow.style.cssText = "display:flex;align-items:center;gap:4px;";
+
+                const decBtn = document.createElement("button");
+                decBtn.type = "button";
+                decBtn.className = "btn btn-sm";
+                decBtn.style.cssText = "min-height:36px;padding:0 8px;";
+                decBtn.textContent = "−";
+                decBtn.onclick = () => {
+                    role[axisKey] = Math.max(0, Math.round((Number(role[axisKey] ?? 0.5) - 0.05) * 1000) / 1000);
+                    role.ai_choice = false;
+                    syncRoleUiInPlace(idx, true);
+                    persistRoles();
+                };
+
+                const numInp = document.createElement("input");
+                numInp.type = "number";
+                numInp.inputMode = "decimal";
+                numInp.min = "0";
+                numInp.max = "1";
+                numInp.step = "0.01";
+                numInp.className = "input";
+                numInp.style.cssText = "min-height:36px;padding:4px 6px;text-align:center;font-size:13px;";
+                numInp.value = Number(role[axisKey] ?? 0.5).toFixed(2);
+                numInp.oninput = () => {
+                    const parsed = parseFloat(numInp.value);
+                    if (Number.isNaN(parsed)) return;
+                    role[axisKey] = Math.max(0, Math.min(1, parsed));
+                    role.ai_choice = false;
+                    syncRoleUiInPlace(idx, false);
+                    persistRoles();
+                };
+                numInp.onblur = () => {
+                    syncRoleUiInPlace(idx, true);
+                };
+                refArr[idx] = numInp;
+
+                const incBtn = document.createElement("button");
+                incBtn.type = "button";
+                incBtn.className = "btn btn-sm";
+                incBtn.style.cssText = "min-height:36px;padding:0 8px;";
+                incBtn.textContent = "+";
+                incBtn.onclick = () => {
+                    role[axisKey] = Math.min(1, Math.round((Number(role[axisKey] ?? 0.5) + 0.05) * 1000) / 1000);
+                    role.ai_choice = false;
+                    syncRoleUiInPlace(idx, true);
+                    persistRoles();
+                };
+
+                ctrlRow.append(decBtn, numInp, incBtn);
+                wrap.append(lbl, ctrlRow);
+                return wrap;
+            };
+
+            coordGrid.append(
+                buildAxisControl("x", "X 水平坐标", xInputRefs),
+                buildAxisControl("y", "Y 垂直坐标", yInputRefs)
+            );
+
+            const presetRow = document.createElement("div");
+            presetRow.style.cssText = "display:flex;flex-wrap:wrap;gap:5px;";
+            for (const [pLabel, px, py] of [
+                ["左上", 0.25, 0.3],
+                ["左中", 0.25, 0.5],
+                ["居中", 0.5, 0.5],
+                ["右中", 0.75, 0.5],
+                ["右上", 0.75, 0.3],
+            ]) {
+                const pb = document.createElement("button");
+                pb.type = "button";
+                pb.className = "btn btn-sm";
+                pb.style.cssText = "min-height:30px;padding:0 9px;font-size:12px;flex:1 1 auto;";
+                pb.textContent = pLabel;
+                pb.onclick = () => {
+                    role.x = px;
+                    role.y = py;
+                    role.ai_choice = false;
+                    syncRoleUiInPlace(idx, true);
+                    persistRoles();
+                };
+                presetRow.appendChild(pb);
+            }
+            coordBox.append(coordGrid, presetRow);
+
             const toggles = document.createElement("div");
             toggles.style.cssText = "display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text-2);";
 
@@ -392,10 +528,11 @@ export function renderCharacterRegionControl({ state, charNode, coreNode, onChan
             aiCb.type = "checkbox";
             aiCb.className = "switch-input";
             aiCb.checked = role.ai_choice !== false;
+            aiCbRefs[idx] = aiCb;
             aiCb.onchange = () => {
                 role.ai_choice = aiCb.checked;
+                syncRoleUiInPlace(idx, true);
                 persistRoles();
-                renderAll();
             };
             aiLabel.append(aiCb, "由 AI 决定位置");
 
@@ -412,7 +549,7 @@ export function renderCharacterRegionControl({ state, charNode, coreNode, onChan
             enLabel.append(enCb, "启用");
 
             toggles.append(enLabel, aiLabel);
-            item.append(head, posInput, negInput, toggles);
+            item.append(head, posInput, negInput, coordBox, toggles);
             listWrap.appendChild(item);
         });
     };
