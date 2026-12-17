@@ -1,0 +1,19 @@
+{
+  "name": "NovelAI Pro · 移动工作台",
+  "short_name": "NovelAI Pro",
+  "description": "手机端直控 ComfyUI 全部节点、角色坐标、浪白画风与图片全通道元数据检测",
+  "start_url": "/novelai_mobile/",
+  "scope": "/novelai_mobile/",
+  "display": "standalone",
+  "background_color": "#0B0C10",
+  "theme_color": "#0B0C10",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/novelai_mobile/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

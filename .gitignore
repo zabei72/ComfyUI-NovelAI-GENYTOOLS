@@ -27,3 +27,6 @@ webbridge-req-*.json
 .nai_recipe_latest.naicard.json
 .nai_recipe_latest.naicard.json.*
 nai_recipe_history/
+.nai_mobile_config.json
+.nai_mobile_config.json.*
+.nai_mobile_drafts/
