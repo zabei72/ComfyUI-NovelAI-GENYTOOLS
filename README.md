@@ -6,8 +6,7 @@
 >
 > **本分支新增与整合内容**：
 > - **多账号与第三方中转站一键切换**：支持官方 Token、官方账号密码/2FA 登录及自建/公益第三方中转站多配置管理与一键切换（配置本地存储，绝不进入工作流 JSON）。
-> - **预览无数据补丁 & 一键直发 Photoshop**：开启后原生 `PreviewImage` 自动剥离 PNG 元数据与 NovelAI 隐写；选中图片节点即可从 Nodes 2.0 悬浮工具条一键以无数据新文档或顶层新图层发往 Photoshop（不依赖 PS UXP 插件）。
-> - **提示词/参数配方桥（`Alt+L` / 拖拽 `.naicard.json`）**：支持一键读取本地固定配方文件与最近 20 条历史快照，弹出可视化预览勾选卡片，按槽位独立选择目标节点（甲/乙）与替换/追加/插入模式，并自动记忆用户偏好。
+> - **独立配套移动与效率工具箱**：手机端 PWA 控制台、图片全通道元数据/隐写检测、反重力配方桥（`Alt+L` / 拖拽 `.naicard.json`）以及预览默认无数据 / 一键直发 Photoshop 功能，已拆分为独立插件 **[ComfyUI-Mobile-Studio](https://github.com/zabei72/ComfyUI-Mobile-Studio)** 维护，两者可协同安装且无路由冲突。
 > - **NovelAI V5 精准参考支持**：支持 V5 专属参考类型（服装、角色优先同款服装、角色与风格可换装）、V5 分辨率分桶裁剪及 `director_reference_images_cached` 请求结构，并可与角色分区在 `NAI_PIPE` 中串联共用。
 > - **保存到指定目录（`SaveToFolderNAI`）**：支持绝对路径、日期/Seed 占位符、单/双格式及双目录独立保存（第一份 PNG 保留 ComfyUI 元数据；第二份支持无损 PNG 彻底清除 ComfyUI 元数据与 NovelAI Alpha/RGB 像素隐写）。
 > - **浪白 NovelAI Studio 风格预设（`NAIStylePreset` / `NAIStylePresetImages` / `NAIStylePresetList`）**：按浪白软件自定义分组与 `sortOrder` 实时同步预设顺序，并在 ComfyUI 节点内直接显示 3×3 缩略图预览。
